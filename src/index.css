@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/*
+  Design System: Apple-Inspired Minimalist (Enhanced)
+  Based on DESIGN.md specification.
+  Light-mode only. No dark mode.
+  Dial: ENERGI 2 / RITME 2 / GERAK 2
+*/
+
+@theme {
+  --font-sans: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --color-apple-blue: #0071E3;
+  --color-apple-blue-hover: #006EDB;
+  --color-apple-blue-dark: #0076DF;
+  --color-black-primary: #1D1D1F;
+  --color-black-absolute: #000000;
+  --color-gray-dark: #333336;
+  --color-gray-medium: #6E6E73;
+  --color-border: #EDEDF2;
+  --color-border-hover: #D5D5D9;
+  --color-surface: #F5F5F7;
+  --color-white: #FFFFFF;
+  --color-placeholder: #A1A1A6;
+  --color-input-border: #D5D5D9;
+  --color-focus-ring: rgba(0, 113, 227, 0.10);
+  --color-secondary-hover: rgba(0, 113, 227, 0.10);
+  --color-secondary-active: rgba(0, 113, 227, 0.15);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-black-primary);
+  background: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 17px;
+  line-height: 1.47;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-apple-blue);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--color-placeholder);
+}
+
+.hero-gradient {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F5F7 100%);
+}
+
+.card-hover-image {
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.group:hover .card-hover-image {
+  transform: scale(1.05);
+}
+
+@keyframes heroImageIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hero-image-enter {
+  animation: heroImageIn 0.6s ease-out both;
+}
+
+.footer-gradient-top {
+  background: linear-gradient(180deg, rgba(245, 245, 247, 0) 0%, #F5F5F7 100%);
+}
+
+.nav-scroll-shadow {
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.slide-panel-enter {
+  transform: translateX(100%);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slide-panel-enter-open {
+  transform: translateX(0);
+}
+
+.backdrop-enter {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.backdrop-enter-open {
+  opacity: 1;
+}
+
+.content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}

@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { blogs as allBlogs } from '../data/blogs';
+import useDocumentTitle from '../hooks/useDocumentTitle';
+
+export default function Dashboard() {
+  useDocumentTitle('Dashboard - BlogApp');
+  const myBlogs = allBlogs.slice(0, 3);
+  const [posts, setPosts] = useState(myBlogs);
+  const [view, setView] = useState('card');
+
+  const handleDelete = (id) => {
+    if (window.confirm('Are you sure you want to delete this post?')) {
+      setPosts(posts.filter((p) => p.id !== id));
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-4 py-[52px] md:px-6 lg:px-8 xl:px-10">
+      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-[34px] font-semibold leading-[50px] text-[var(--color-black-primary)]">Dashboard</h1>
+          <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">Manage your blog posts</p>
+        </div>
+        <Link
+          to="/create"
+          className="inline-flex items-center justify-center rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2 text-[14px] font-normal leading-[18px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70"
+        >
+          New Blog Post
+        </Link>
+      </div>
+
+      <div className="mb-10 flex items-center justify-between">
+        <h2 className="text-[24px] font-semibold leading-[28px] text-[var(--color-black-primary)]">My Posts ({posts.length})</h2>
+        <div className="flex rounded-[8px] border border-[var(--color-border)]">
+          <button
+            onClick={() => setView('card')}
+            aria-pressed={view === 'card'}
+            className={`min-h-[44px] rounded-l-[8px] px-4 py-2.5 text-[14px] leading-[18px] transition-colors duration-200 ${view === 'card' ? 'bg-[var(--color-black-primary)] text-white' : 'text-[var(--color-gray-medium)] hover:bg-[var(--color-surface)]'}`}
+          >
+            Cards
+          </button>
+          <button
+            onClick={() => setView('list')}
+            aria-pressed={view === 'list'}
+            className={`min-h-[44px] rounded-r-[8px] px-4 py-2.5 text-[14px] leading-[18px] transition-colors duration-200 ${view === 'list' ? 'bg-[var(--color-black-primary)] text-white' : 'text-[var(--color-gray-medium)] hover:bg-[var(--color-surface)]'}`}
+          >
+            List
+          </button>
+        </div>
+      </div>
+
+      {posts.length === 0 ? (
+        <div className="rounded-[8px] border border-dashed border-[var(--color-border-hover)] py-20 text-center">
+          <p className="font-display text-[20px] font-semibold leading-[28px] text-[var(--color-gray-dark)]">Nothing here yet.</p>
+          <p className="mt-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">Start writing to see your posts here.</p>
+          <Link to="/create" className="mt-4 inline-block rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2 text-[14px] font-normal leading-[18px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70">
+            Create your first post
+          </Link>
+        </div>
+      ) : view === 'card' ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
+            <div key={post.id} className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white transition-all duration-200 hover:border-[var(--color-apple-blue)]">
+              <div className="aspect-video overflow-hidden">
+                <img src={post.image} alt={post.title} className="card-hover-image h-full w-full object-cover" loading="lazy" width={640} height={360} />
+              </div>
+              <div className="p-6">
+                <span className="mb-2 inline-block rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">
+                  {post.category}
+                </span>
+                <h3 className="font-display text-[22px] font-semibold leading-[26px] text-[var(--color-black-primary)]">{post.title}</h3>
+                <p className="mt-1 text-[14px] leading-[18px] text-[var(--color-gray-medium)]">{post.date}</p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    disabled
+                    className="min-h-[44px] flex-1 cursor-not-allowed rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-placeholder)] opacity-[0.6]"
+                  >
+                    Coming soon
+                  </button>
+                  <button
+                    onClick={() => handleDelete(post.id)}
+                    className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-[8px] border border-[var(--color-border)]">
+          <div className="hidden border-b border-[var(--color-border)] bg-[var(--color-surface)] text-left text-[12px] font-semibold uppercase tracking-wide text-[var(--color-gray-dark)] sm:grid sm:grid-cols-[1fr_150px_100px_120px] sm:gap-4 sm:px-6 sm:py-3">
+            <span className="px-6 py-3">Title</span>
+            <span className="px-6 py-3">Category</span>
+            <span className="px-6 py-3">Date</span>
+            <span className="px-6 py-3 text-right">Actions</span>
+          </div>
+          {posts.map((post) => (
+            <div key={post.id} className="flex flex-col gap-2 border-b border-[var(--color-border)] p-4 transition-colors duration-200 hover:bg-[var(--color-surface)] last:border-0 sm:grid sm:grid-cols-[1fr_150px_100px_120px] sm:items-center sm:gap-4 sm:px-6 sm:py-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <img src={post.image} alt={post.title} className="h-10 w-10 rounded-[8px] object-cover sm:h-12 sm:w-12" width={48} height={48} />
+                <div>
+                  <span className="font-medium text-[var(--color-black-primary)]">{post.title}</span>
+                  <div className="mt-0.5 flex gap-2 text-[12px] leading-[16px] text-[var(--color-gray-medium)] sm:hidden">
+                    <span>{post.category}</span>
+                    <span>&middot;</span>
+                    <span>{post.date}</span>
+                  </div>
+                </div>
+              </div>
+              <span className="hidden text-[14px] leading-[18px] text-[var(--color-gray-medium)] sm:block">{post.category}</span>
+              <span className="hidden text-[14px] leading-[18px] text-[var(--color-gray-medium)] sm:block">{post.date}</span>
+              <div className="flex gap-2 sm:justify-end">
+                <button
+                  disabled
+                  className="min-h-[44px] cursor-not-allowed rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-placeholder)] opacity-[0.6]"
+                >
+                  Coming soon
+                </button>
+                <button
+                  onClick={() => handleDelete(post.id)}
+                  className="min-h-[44px] rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
