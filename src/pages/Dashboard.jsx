@@ -1,17 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { blogs as allBlogs } from '../data/blogs';
+import { useAuth } from '../context/AuthContext';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function Dashboard() {
   useDocumentTitle('Dashboard - BlogApp');
-  const myBlogs = allBlogs.slice(0, 3);
-  const [posts, setPosts] = useState(myBlogs);
+  const { user, getToken } = useAuth();
+  const [posts, setPosts] = useState([]);
   const [view, setView] = useState('card');
+  const [loading, setLoading] = useState(true);
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure you want to delete this post?')) {
-      setPosts(posts.filter((p) => p.id !== id));
+  useEffect(() => {
+    fetch('/api/blogs')
+      .then((res) => res.json())
+      .then((data) => {
+        const mine = (data.blogs || []).filter((b) => b.authorId === user?.id);
+        setPosts(mine);
+      })
+      .catch(() => setPosts([]))
+      .finally(() => setLoading(false));
+  }, [user]);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this post?')) return;
+    try {
+      const token = getToken();
+      const res = await fetch(`/api/blogs/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setPosts(posts.filter((p) => p.id !== id));
+      }
+    } catch {
+      // silent
     }
   };
 
@@ -50,7 +72,11 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {posts.length === 0 ? (
+      {loading ? (
+        <div className="py-20 text-center">
+          <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">Loading posts...</p>
+        </div>
+      ) : posts.length === 0 ? (
         <div className="rounded-[8px] border border-dashed border-[var(--color-border-hover)] py-20 text-center">
           <p className="font-display text-[20px] font-semibold leading-[28px] text-[var(--color-gray-dark)]">Nothing here yet.</p>
           <p className="mt-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">Start writing to see your posts here.</p>
@@ -72,12 +98,12 @@ export default function Dashboard() {
                 <h3 className="font-display text-[22px] font-semibold leading-[26px] text-[var(--color-black-primary)]">{post.title}</h3>
                 <p className="mt-1 text-[14px] leading-[18px] text-[var(--color-gray-medium)]">{post.date}</p>
                 <div className="mt-4 flex gap-2">
-                  <button
-                    disabled
-                    className="min-h-[44px] flex-1 cursor-not-allowed rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-placeholder)] opacity-[0.6]"
+                  <Link
+                    to={`/blog/${post.id}`}
+                    className="min-h-[44px] flex-1 inline-flex items-center justify-center rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:bg-[var(--color-secondary-hover)]"
                   >
-                    Coming soon
-                  </button>
+                    View
+                  </Link>
                   <button
                     onClick={() => handleDelete(post.id)}
                     className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"
@@ -113,12 +139,12 @@ export default function Dashboard() {
               <span className="hidden text-[14px] leading-[18px] text-[var(--color-gray-medium)] sm:block">{post.category}</span>
               <span className="hidden text-[14px] leading-[18px] text-[var(--color-gray-medium)] sm:block">{post.date}</span>
               <div className="flex gap-2 sm:justify-end">
-                <button
-                  disabled
-                  className="min-h-[44px] cursor-not-allowed rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-placeholder)] opacity-[0.6]"
+                <Link
+                  to={`/blog/${post.id}`}
+                  className="min-h-[44px] inline-flex items-center justify-center rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:bg-[var(--color-secondary-hover)]"
                 >
-                  Coming soon
-                </button>
+                  View
+                </Link>
                 <button
                   onClick={() => handleDelete(post.id)}
                   className="min-h-[44px] rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"

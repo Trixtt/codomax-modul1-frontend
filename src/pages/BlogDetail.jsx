@@ -1,12 +1,40 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { blogs } from '../data/blogs';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function BlogDetail() {
   const { id } = useParams();
-  const blog = blogs.find((b) => b.id === Number(id));
+  const [blog, setBlog] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useDocumentTitle(blog ? `${blog.title} - BlogApp` : 'Post not found - BlogApp');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/blogs/${id}`)
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setBlog(data?.blog || null);
+      })
+      .catch(() => {
+        if (!cancelled) setBlog(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-[52px] md:px-6 lg:px-8 xl:px-10">
+        <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">Loading...</p>
+      </div>
+    );
+  }
 
   if (!blog) {
     return (

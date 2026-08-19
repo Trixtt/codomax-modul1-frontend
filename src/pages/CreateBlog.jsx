@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { categories } from '../data/blogs';
+import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
 import FileUpload from '../components/FileUpload';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -8,6 +9,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 export default function CreateBlog() {
   useDocumentTitle('Create new post - BlogApp');
   const navigate = useNavigate();
+  const { getToken } = useAuth();
   const [form, setForm] = useState({ title: '', category: '', content: '' });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -49,7 +51,7 @@ export default function CreateBlog() {
     setImageError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) {
@@ -57,10 +59,30 @@ export default function CreateBlog() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    setErrors({});
+    try {
+      const token = getToken();
+      const res = await fetch('/api/blogs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: form.title,
+          category: form.category,
+          content: form.content,
+          excerpt: form.content.slice(0, 120),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
       navigate('/dashboard');
-    }, 1000);
+    } catch (err) {
+      setErrors({ general: err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const categoryOptions = [
@@ -136,6 +158,10 @@ export default function CreateBlog() {
           <div className="-mt-2 text-right text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
             {form.content.length} characters
           </div>
+
+          {errors.general && (
+            <p className="text-[14px] leading-[18px] text-red-500">{errors.general}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button

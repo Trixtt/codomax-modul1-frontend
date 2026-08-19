@@ -35,7 +35,7 @@ export default function Login() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) {
@@ -43,11 +43,15 @@ export default function Login() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      login('User', form.email);
-      setLoading(false);
+    setErrors({});
+    try {
+      await login(form.email, form.password);
       navigate('/dashboard');
-    }, 1000);
+    } catch (err) {
+      setErrors({ general: err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -104,6 +108,10 @@ export default function Login() {
               onChange={handleChange}
               error={errors.password}
             />
+
+            {errors.general && (
+              <p className="text-[14px] leading-[18px] text-red-500">{errors.general}</p>
+            )}
 
             <button
               type="submit"

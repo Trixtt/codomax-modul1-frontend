@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { blogs, categories } from '../data/blogs';
+import { categories } from '../data/blogs';
 import BlogCard from '../components/BlogCard';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
@@ -8,6 +8,14 @@ export default function Home() {
   useDocumentTitle('BlogApp - Share Your Stories');
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
+  const [blogs, setBlogs] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/blogs')
+      .then((res) => res.json())
+      .then((data) => setBlogs(data.blogs || []))
+      .catch(() => setBlogs([]));
+  }, []);
 
   const filtered = blogs.filter((blog) => {
     const matchSearch =
@@ -49,42 +57,46 @@ export default function Home() {
           </div>
 
           <div className="mt-10 flex gap-3 md:mt-0 md:h-[400px] lg:h-[440px]">
-            <div className="flex-[3] overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '0ms' }}>
-              <img
-                src={heroImages[0].image}
-                alt={heroImages[0].title}
-                className="h-full w-full object-cover"
-                width={480}
-                height={440}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-            </div>
-            <div className="flex-[2] flex flex-col gap-3">
-              <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '120ms' }}>
-                <img
-                  src={heroImages[1].image}
-                  alt={heroImages[1].title}
-                  className="h-full w-full object-cover"
-                  width={320}
-                  height={210}
-                  loading="eager"
-                  decoding="async"
-                />
-              </div>
-              <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '240ms' }}>
-                <img
-                  src={heroImages[2].image}
-                  alt={heroImages[2].title}
-                  className="h-full w-full object-cover"
-                  width={320}
-                  height={210}
-                  loading="eager"
-                  decoding="async"
-                />
-              </div>
-            </div>
+            {blogs.length > 0 && (
+              <>
+                <div className="flex-[3] overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '0ms' }}>
+                  <img
+                    src={heroImages[0].image}
+                    alt={heroImages[0].title}
+                    className="h-full w-full object-cover"
+                    width={480}
+                    height={440}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </div>
+                <div className="flex-[2] flex flex-col gap-3">
+                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '120ms' }}>
+                    <img
+                      src={heroImages[1].image}
+                      alt={heroImages[1].title}
+                      className="h-full w-full object-cover"
+                      width={320}
+                      height={210}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
+                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '240ms' }}>
+                    <img
+                      src={heroImages[2].image}
+                      alt={heroImages[2].title}
+                      className="h-full w-full object-cover"
+                      width={320}
+                      height={210}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </section>

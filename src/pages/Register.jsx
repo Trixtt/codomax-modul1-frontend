@@ -8,7 +8,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 export default function Register() {
   useDocumentTitle('Create account - BlogApp');
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { register } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ export default function Register() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) {
@@ -49,11 +49,15 @@ export default function Register() {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      login(form.name, form.email);
-      setLoading(false);
+    setErrors({});
+    try {
+      await register(form.name, form.email, form.password);
       navigate('/dashboard');
-    }, 1000);
+    } catch (err) {
+      setErrors({ general: err.message });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const passwordsMatch = form.confirmPassword && form.password === form.confirmPassword;
@@ -139,6 +143,10 @@ export default function Register() {
                 </p>
               )}
             </div>
+
+            {errors.general && (
+              <p className="text-[14px] leading-[18px] text-red-500">{errors.general}</p>
+            )}
 
             <button
               type="submit"
