@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
 import PasswordInput from '../components/PasswordInput';
@@ -8,10 +8,12 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 export default function Register() {
   useDocumentTitle('Create account - BlogApp');
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { user, register } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+
+  if (user) return <Navigate to="/dashboard" replace />;
 
   const validate = () => {
     const errs = {};

@@ -1,12 +1,14 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
+import { useAuth } from './context/AuthContext';
 
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const CreateBlog = lazy(() => import('./pages/CreateBlog'));
+const EditBlog = lazy(() => import('./pages/EditBlog'));
 const BlogDetail = lazy(() => import('./pages/BlogDetail'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -18,6 +20,12 @@ function LoadingFallback() {
   );
 }
 
+function ProtectedRoute({ children }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -27,9 +35,10 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/create" element={<CreateBlog />} />
             <Route path="/blog/:id" element={<BlogDetail />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/create" element={<ProtectedRoute><CreateBlog /></ProtectedRoute>} />
+            <Route path="/edit/:id" element={<ProtectedRoute><EditBlog /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

@@ -1,11 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { useAuth } from '../context/AuthContext';
+import { showToast } from '../lib/toast';
+import Skeleton from '../components/Skeleton';
 
 export default function BlogDetail() {
   const { id } = useParams();
+  const { user, getToken } = useAuth();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [comments, setComments] = useState([]);
+  const [commentText, setCommentText] = useState('');
+  const [commentLoading, setCommentLoading] = useState(false);
 
   useDocumentTitle(blog ? `${blog.title} - BlogApp` : 'Post not found - BlogApp');
 
@@ -17,21 +26,101 @@ export default function BlogDetail() {
         return res.json();
       })
       .then((data) => {
-        if (!cancelled) setBlog(data?.blog || null);
+        if (!cancelled) {
+          setBlog(data?.blog || null);
+          if (data?.blog) {
+            setLikeCount(data.blog.likes?.length || 0);
+            setLiked(data.blog.likes?.some((uid) => uid === user?.id) || false);
+          }
+        }
       })
-      .catch(() => {
-        if (!cancelled) setBlog(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => { if (!cancelled) setBlog(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
+  }, [id, user]);
+
+  useEffect(() => {
+    fetch(`/api/blogs/${id}/comments`)
+      .then((res) => res.json())
+      .then((data) => setComments(data.comments || []))
+      .catch(() => setComments([]));
   }, [id]);
+
+  const handleLike = async () => {
+    if (!user) {
+      showToast('Sign in to like posts', 'info');
+      return;
+    }
+    try {
+      const token = getToken();
+      const res = await fetch(`/api/blogs/${id}/like`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setLiked(data.liked);
+        setLikeCount(data.likeCount);
+      }
+    } catch {
+      // silent
+    }
+  };
+
+  const handleComment = async (e) => {
+    e.preventDefault();
+    if (!commentText.trim() || commentLoading) return;
+    setCommentLoading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(`/api/blogs/${id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ content: commentText }),
+      });
+      const data = await res.json();
+      if (res.ok && data.comment) {
+        setComments([data.comment, ...comments]);
+        setCommentText('');
+        showToast('Comment posted');
+      }
+    } catch {
+      showToast('Failed to post comment', 'error');
+    } finally {
+      setCommentLoading(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      const token = getToken();
+      const res = await fetch(`/api/blogs/${id}/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setComments(comments.filter((c) => c.id !== commentId));
+        showToast('Comment deleted');
+      }
+    } catch {
+      showToast('Failed to delete comment', 'error');
+    }
+  };
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-[52px] md:px-6 lg:px-8 xl:px-10">
-        <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">Loading...</p>
+      <div className="mx-auto max-w-[720px] px-4 py-[40px] md:px-6 lg:px-8 xl:px-10">
+        <Skeleton className="h-[420px] w-full -mx-4 md:-mx-6 lg:-mx-8 xl:-mx-10 rounded-none!" />
+        <div className="mt-8 space-y-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-4 w-48" />
+          <div className="mt-8 space-y-4">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-2/3" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -50,18 +139,24 @@ export default function BlogDetail() {
     );
   }
 
+  const contentBlocks = Array.isArray(blog.content)
+    ? blog.content
+    : [{ type: 'text', content: blog.content || '' }];
+
   return (
     <article>
-      <div className="aspect-[2/1] w-full max-h-[420px] overflow-hidden">
-        <img
-          src={blog.image}
-          alt={blog.title}
-          className="h-full w-full object-cover"
-          decoding="async"
-          width={1200}
-          height={600}
-        />
-      </div>
+      {blog.image && (
+        <div className="aspect-[2/1] w-full max-h-[420px] overflow-hidden">
+          <img
+            src={blog.image}
+            alt={blog.title}
+            className="h-full w-full object-cover"
+            decoding="async"
+            width={1200}
+            height={600}
+          />
+        </div>
+      )}
 
       <div className="mx-auto max-w-[720px] px-4 py-[40px] md:px-6 lg:px-8 xl:px-10">
         <Link to="/" className="mb-8 inline-block text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">
@@ -85,14 +180,114 @@ export default function BlogDetail() {
           <span>{blog.date}</span>
         </div>
 
-        <div className="text-[17px] leading-[1.75] text-[var(--color-black-primary)]">
-          <p>{blog.content}</p>
-          <p className="mt-5">
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-          </p>
-          <p className="mt-5">
-            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-          </p>
+        <div className="space-y-5 text-[17px] leading-[1.75] text-[var(--color-black-primary)]">
+          {contentBlocks.map((block, i) => {
+            if (block.type === 'image' && block.url) {
+              return (
+                <figure key={i} className="my-8">
+                  <img
+                    src={block.url}
+                    alt={block.caption || ''}
+                    className="w-full rounded-[8px] object-cover"
+                    decoding="async"
+                    width={720}
+                    height={400}
+                    loading="lazy"
+                  />
+                  {block.caption && (
+                    <figcaption className="mt-2 text-center text-[14px] leading-[20px] text-[var(--color-gray-medium)]">
+                      {block.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            }
+            return <p key={i}>{block.content}</p>;
+          })}
+        </div>
+
+        <div className="mt-14 border-t border-[var(--color-border)] pt-6">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleLike}
+              disabled={!user}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border px-4 py-2 text-[14px] font-medium leading-[18px] transition-all duration-200 ${
+                liked
+                  ? 'border-red-200 bg-red-50 text-red-500'
+                  : 'border-[var(--color-border)] bg-white text-[var(--color-gray-dark)] hover:bg-[var(--color-surface)]'
+              } ${!user ? 'cursor-not-allowed opacity-50' : ''}`}
+            >
+              <svg className="h-[18px] w-[18px]" fill={liked ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+              {likeCount > 0 ? `${likeCount} ` : ''}{likeCount === 1 ? 'Like' : 'Likes'}
+            </button>
+            <span className="text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
+              {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-10 border-t border-[var(--color-border)] pt-8">
+          <h2 className="mb-6 font-display text-[22px] font-semibold leading-[28px] text-[var(--color-black-primary)]">
+            Comments
+          </h2>
+
+          {user ? (
+            <form onSubmit={handleComment} className="mb-8">
+              <textarea
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Write a comment..."
+                rows={3}
+                className="w-full rounded-[8px] border border-[var(--color-input-border)] bg-white px-3 py-2.5 text-[15px] leading-[24px] text-[var(--color-black-primary)] outline-none transition-all duration-200 focus:border-[var(--color-apple-blue)] focus:shadow-[0_0_0_3px_var(--color-focus-ring)] placeholder:text-[var(--color-placeholder)]"
+              />
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={!commentText.trim() || commentLoading}
+                  className="btn-primary inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-[14px] leading-[18px]"
+                >
+                  {commentLoading ? 'Posting...' : 'Post Comment'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mb-8 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center">
+              <p className="text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
+                <Link to="/login" className="font-medium text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">Sign in</Link>
+                {' '}to leave a comment.
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {comments.length === 0 ? (
+              <p className="text-[15px] leading-[24px] text-[var(--color-gray-medium)]">No comments yet. Be the first to share your thoughts.</p>
+            ) : (
+              comments.map((comment) => (
+                <div key={comment.id} className="rounded-[8px] border border-[var(--color-border)] bg-white p-4 card-shadow">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[var(--color-surface)] text-[11px] font-semibold text-[var(--color-gray-dark)]">
+                        {comment.userName?.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                      </div>
+                      <span className="text-[14px] font-medium text-[var(--color-black-primary)]">{comment.userName}</span>
+                    </div>
+                    {user && user.id === comment.userId && (
+                      <button
+                        onClick={() => handleDeleteComment(comment.id)}
+                        className="text-[12px] text-[var(--color-gray-medium)] transition-colors hover:text-red-500"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[15px] leading-[24px] text-[var(--color-gray-dark)]">{comment.content}</p>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         <div className="mt-14 border-t border-[var(--color-border)] pt-8">

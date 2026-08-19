@@ -1,57 +1,146 @@
 const express = require('express');
-const { blogs, getNextBlogId } = require('../data.cjs');
+const Blog = require('../models/Blog.cjs');
 const { authMiddleware } = require('../middleware/auth.cjs');
 
 const router = express.Router();
 
-router.get('/', (req, res) => {
-  res.json({ blogs });
+router.get('/', async (req, res) => {
+  try {
+    const blogs = await Blog.find().sort({ createdAt: -1 });
+    res.json({ blogs });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
 });
 
-router.get('/:id', (req, res) => {
-  const blog = blogs.find((b) => b.id === Number(req.params.id));
-  if (!blog) {
-    return res.status(404).json({ message: 'Blog not found' });
+router.get('/:id', async (req, res) => {
+  try {
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) {
+      return res.status(404).json({ message: 'Blog not found' });
+    }
+    res.json({ blog });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
   }
-  res.json({ blog });
 });
 
-router.post('/', authMiddleware, (req, res) => {
-  const { title, excerpt, content, category, image, readTime } = req.body;
+router.post('/', authMiddleware, async (req, res) => {
+  try {
+    const { title, excerpt, content, category, image, readTime } = req.body;
 
-  if (!title || !content || !category) {
-    return res.status(400).json({ message: 'Title, content, and category are required' });
+    if (!title || !category) {
+      return res.status(400).json({ message: 'Title and category are required' });
+    }
+
+    const blocks = Array.isArray(content) ? content : [{ type: 'text', content: content || '' }];
+    const firstText = blocks.find((b) => b.type === 'text');
+    const autoExcerpt = excerpt || (firstText ? firstText.content.slice(0, 120) : title);
+
+    const blog = await Blog.create({
+      title,
+      excerpt: autoExcerpt,
+      content: blocks,
+      category,
+      author: req.user.name,
+      authorId: req.user.id,
+      image: image || `https://picsum.photos/seed/blog${Date.now()}/640/360`,
+      readTime: readTime || '3 min read',
+    });
+
+    res.status(201).json({ blog });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
   }
-
-  const blog = {
-    id: getNextBlogId(),
-    title,
-    excerpt: excerpt || title,
-    content,
-    category,
-    author: req.user.name,
-    authorId: req.user.id,
-    date: new Date().toISOString().split('T')[0],
-    image: image || `https://picsum.photos/seed/blog${Date.now()}/640/360`,
-    readTime: readTime || '3 min read',
-  };
-
-  blogs.push(blog);
-  res.status(201).json({ blog });
 });
 
-router.delete('/:id', authMiddleware, (req, res) => {
-  const index = blogs.findIndex((b) => b.id === Number(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ message: 'Blog not found' });
-  }
+router.put('/:id', authMiddleware, async (req, res) => {
+  try {
+    const { title, excerpt, content, category, image, readTime } = req.body;
 
-  if (blogs[index].authorId !== req.user.id) {
-    return res.status(403).json({ message: 'You can only delete your own posts' });
-  }
+    if (!title || !category) {
+      return res.status(400).json({ message: 'Title and category are required' });
+    }
 
-  blogs.splice(index, 1);
-  res.json({ message: 'Blog deleted' });
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) {
+      return res.status(404).json({ message: 'Blog not found' });
+    }
+
+    if (blog.authorId.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'You can only edit your own posts' });
+    }
+
+    blog.title = title;
+    blog.category = category;
+    if (Array.isArray(content)) {
+      blog.content = content;
+      const firstText = content.find((b) => b.type === 'text');
+      blog.excerpt = excerpt || (firstText ? firstText.content.slice(0, 120) : title);
+    }
+    if (image) blog.image = image;
+    if (readTime) blog.readTime = readTime;
+
+    await blog.save();
+    res.json({ blog });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.delete('/:id', authMiddleware, async (req, res) => {
+  try {
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) {
+      return res.status(404).json({ message: 'Blog not found' });
+    }
+
+    if (blog.authorId.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'You can only delete your own posts' });
+    }
+
+    await blog.deleteOne();
+    res.json({ message: 'Blog deleted' });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.post('/:id/like', authMiddleware, async (req, res) => {
+  try {
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) {
+      return res.status(404).json({ message: 'Blog not found' });
+    }
+
+    const userId = req.user.id;
+    const index = blog.likes.findIndex((id) => id.toString() === userId);
+
+    if (index === -1) {
+      blog.likes.push(userId);
+    } else {
+      blog.likes.splice(index, 1);
+    }
+
+    await blog.save();
+    res.json({ liked: index === -1, likeCount: blog.likes.length });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/:id/like-status', authMiddleware, async (req, res) => {
+  try {
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) {
+      return res.status(404).json({ message: 'Blog not found' });
+    }
+
+    const liked = blog.likes.some((id) => id.toString() === req.user.id);
+    res.json({ liked, likeCount: blog.likes.length });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
 });
 
 module.exports = router;

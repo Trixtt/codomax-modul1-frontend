@@ -1,8 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const navLinks = [
+const publicLinks = [
+  { to: '/', label: 'Home' },
+  { to: '/dashboard', label: 'Dashboard' },
+];
+
+const privateLinks = [
   { to: '/', label: 'Home' },
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/create', label: 'Write' },
@@ -12,7 +17,9 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const navLinks = user ? privateLinks : publicLinks;
 
   const closeMenu = useCallback(() => setIsOpen(false), []);
 
@@ -81,7 +88,7 @@ export default function Navbar() {
                   <span className="text-[14px] font-medium text-[var(--color-black-primary)]">{user.name}</span>
                 </div>
                 <button
-                  onClick={logout}
+                  onClick={() => { logout(); navigate('/'); }}
                   className="rounded-[8px] border border-[var(--color-border)] bg-white px-[13px] py-1.5 text-[14px] font-medium leading-[18px] text-[var(--color-black-primary)] transition-all duration-200 hover:border-[var(--color-border-hover)]"
                 >
                   Sign out
@@ -178,7 +185,7 @@ export default function Navbar() {
                 <span className="text-[15px] font-medium text-[var(--color-black-primary)]">{user.name}</span>
               </div>
               <button
-                onClick={() => { logout(); closeMenu(); }}
+                onClick={() => { logout(); navigate('/'); closeMenu(); }}
                 className="mt-2 rounded-[8px] border border-[var(--color-border)] bg-white py-2.5 text-center text-[14px] font-medium text-[var(--color-black-primary)] transition-all duration-200 hover:border-[var(--color-border-hover)]"
               >
                 Sign out

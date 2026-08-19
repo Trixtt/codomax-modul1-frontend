@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import Skeleton from '../components/Skeleton';
+import { showToast } from '../lib/toast';
 
 export default function Dashboard() {
   useDocumentTitle('Dashboard - BlogApp');
@@ -31,9 +33,10 @@ export default function Dashboard() {
       });
       if (res.ok) {
         setPosts(posts.filter((p) => p.id !== id));
+        showToast('Post deleted');
       }
     } catch {
-      // silent
+      showToast('Failed to delete post', 'error');
     }
   };
 
@@ -46,7 +49,7 @@ export default function Dashboard() {
         </div>
         <Link
           to="/create"
-          className="inline-flex items-center justify-center rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2 text-[14px] font-normal leading-[18px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70"
+          className="btn-primary inline-flex min-h-[44px] items-center justify-center px-5 py-2 text-[14px] leading-[18px]"
         >
           New Blog Post
         </Link>
@@ -73,21 +76,41 @@ export default function Dashboard() {
       </div>
 
       {loading ? (
-        <div className="py-20 text-center">
-          <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">Loading posts...</p>
-        </div>
+        view === 'card' ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white">
+                <Skeleton className="aspect-video rounded-none" />
+                <div className="p-6 space-y-3">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-[8px] border border-[var(--color-border)]">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 border-b border-[var(--color-border)] px-6 py-4 last:border-0">
+                <Skeleton className="h-12 w-12 rounded-[8px]! shrink-0" />
+                <Skeleton className="h-4 w-48" />
+              </div>
+            ))}
+          </div>
+        )
       ) : posts.length === 0 ? (
         <div className="rounded-[8px] border border-dashed border-[var(--color-border-hover)] py-20 text-center">
           <p className="font-display text-[20px] font-semibold leading-[28px] text-[var(--color-gray-dark)]">Nothing here yet.</p>
           <p className="mt-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">Start writing to see your posts here.</p>
-          <Link to="/create" className="mt-4 inline-block rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2 text-[14px] font-normal leading-[18px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70">
+          <Link to="/create" className="btn-primary mt-6 inline-flex min-h-[44px] items-center justify-center px-5 py-2 text-[14px] leading-[18px]">
             Create your first post
           </Link>
         </div>
       ) : view === 'card' ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <div key={post.id} className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white transition-all duration-200 hover:border-[var(--color-apple-blue)]">
+            <div key={post.id} className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow transition-all duration-200 hover:border-[var(--color-apple-blue)]">
               <div className="aspect-video overflow-hidden">
                 <img src={post.image} alt={post.title} className="card-hover-image h-full w-full object-cover" loading="lazy" width={640} height={360} />
               </div>
@@ -100,13 +123,19 @@ export default function Dashboard() {
                 <div className="mt-4 flex gap-2">
                   <Link
                     to={`/blog/${post.id}`}
-                    className="min-h-[44px] flex-1 inline-flex items-center justify-center rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:bg-[var(--color-secondary-hover)]"
+                    className="btn-ghost min-h-[44px] flex-1 inline-flex items-center justify-center px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)]"
                   >
                     View
                   </Link>
+                  <Link
+                    to={`/edit/${post.id}`}
+                    className="btn-ghost min-h-[44px] flex-1 inline-flex items-center justify-center px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-gray-dark)]"
+                  >
+                    Edit
+                  </Link>
                   <button
                     onClick={() => handleDelete(post.id)}
-                    className="min-h-[44px] flex-1 rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"
+                    className="btn-ghost min-h-[44px] flex-1 px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200!"
                   >
                     Delete
                   </button>
@@ -141,13 +170,19 @@ export default function Dashboard() {
               <div className="flex gap-2 sm:justify-end">
                 <Link
                   to={`/blog/${post.id}`}
-                  className="min-h-[44px] inline-flex items-center justify-center rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:bg-[var(--color-secondary-hover)]"
+                  className="btn-ghost min-h-[44px] inline-flex items-center justify-center px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-apple-blue)]"
                 >
                   View
                 </Link>
+                <Link
+                  to={`/edit/${post.id}`}
+                  className="btn-ghost min-h-[44px] inline-flex items-center justify-center px-3 py-2.5 text-[14px] leading-[18px] text-[var(--color-gray-dark)]"
+                >
+                  Edit
+                </Link>
                 <button
                   onClick={() => handleDelete(post.id)}
-                  className="min-h-[44px] rounded-[8px] border border-[var(--color-border)] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 transition-colors duration-200 hover:bg-red-50"
+                  className="btn-ghost min-h-[44px] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200!"
                 >
                   Delete
                 </button>

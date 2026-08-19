@@ -3,29 +3,24 @@ import { useNavigate } from 'react-router-dom';
 import { categories } from '../data/blogs';
 import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
-import FileUpload from '../components/FileUpload';
+import BlockEditor from '../components/BlockEditor';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function CreateBlog() {
   useDocumentTitle('Create new post - BlogApp');
   const navigate = useNavigate();
   const { getToken } = useAuth();
-  const [form, setForm] = useState({ title: '', category: '', content: '' });
+  const [form, setForm] = useState({ title: '', category: '', image: '' });
+  const [blocks, setBlocks] = useState([{ type: 'text', content: '' }]);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [imagePreview, setImagePreview] = useState(null);
-  const [imageError, setImageError] = useState('');
 
   const validate = () => {
     const errs = {};
     if (!form.title.trim()) errs.title = 'Title is required';
     if (!form.category) errs.category = 'Please select a category';
-    if (!form.content.trim()) {
-      errs.content = 'Content is required';
-    } else if (form.content.trim().length < 20) {
-      errs.content = 'Content must be at least 20 characters';
-    }
+    const hasContent = blocks.some((b) => b.type === 'text' && b.content.trim());
+    if (!hasContent) errs.blocks = 'Add at least one text block with content';
     return errs;
   };
 
@@ -34,21 +29,6 @@ export default function CreateBlog() {
     if (errors[e.target.name]) {
       setErrors({ ...errors, [e.target.name]: '' });
     }
-  };
-
-  const handleImageChange = (file, error, preview) => {
-    setImageError(error || '');
-    if (error) {
-      setImagePreview(null);
-      return;
-    }
-    setImagePreview(preview);
-  };
-
-  const handleImageRemove = () => {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImagePreview(null);
-    setImageError('');
   };
 
   const handleSubmit = async (e) => {
@@ -71,13 +51,13 @@ export default function CreateBlog() {
         body: JSON.stringify({
           title: form.title,
           category: form.category,
-          content: form.content,
-          excerpt: form.content.slice(0, 120),
+          content: blocks.filter((b) => b.type === 'text' || (b.type === 'image' && b.url)),
+          image: form.image || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
-      navigate('/dashboard');
+      navigate('/');
     } catch (err) {
       setErrors({ general: err.message });
     } finally {
@@ -90,11 +70,13 @@ export default function CreateBlog() {
     ...categories.filter((c) => c !== 'All').map((cat) => ({ value: cat, label: cat })),
   ];
 
+  const previewBlocks = blocks.filter((b) => b.type === 'text' || (b.type === 'image' && b.url));
+
   const previewContent = (
     <div className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
       <h3 className="mb-4 text-[12px] font-semibold uppercase tracking-wide text-[var(--color-gray-dark)]">Live Preview</h3>
-      {imagePreview && (
-        <img src={imagePreview} alt="Preview" className="mb-4 h-44 w-full rounded-[8px] object-cover" />
+      {form.image && (
+        <img src={form.image} alt="Cover preview" className="mb-4 h-44 w-full rounded-[8px] object-cover" />
       )}
       {form.category && (
         <span className="mb-2 inline-block rounded-[8px] bg-white px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">
@@ -104,9 +86,17 @@ export default function CreateBlog() {
       <h4 className="font-display text-[22px] font-semibold leading-[26px] text-[var(--color-black-primary)]">
         {form.title || 'Your blog title'}
       </h4>
-      <p className="mt-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
-        {form.content || 'Your content will appear here as you type...'}
-      </p>
+      <div className="mt-3 space-y-3">
+        {previewBlocks.map((block, i) => (
+          block.type === 'text' ? (
+            <p key={i} className="text-[14px] leading-[22px] text-[var(--color-gray-medium)]">
+              {block.content || 'Empty text block...'}
+            </p>
+          ) : (
+            <img key={i} src={block.url} alt={block.caption || ''} className="w-full rounded-[8px] object-cover" style={{ maxHeight: 160 }} />
+          )
+        ))}
+      </div>
     </div>
   );
 
@@ -138,26 +128,18 @@ export default function CreateBlog() {
             options={categoryOptions}
           />
 
-          <FileUpload
-            label="Featured Image"
-            error={imageError}
-            onChange={handleImageChange}
-            preview={imagePreview}
-            onRemove={handleImageRemove}
+          <FormInput
+            label="Cover Image URL"
+            id="image"
+            placeholder="https://picsum.photos/seed/myblog/640/360"
+            value={form.image}
+            onChange={handleChange}
           />
 
-          <FormInput
-            as="textarea"
-            label="Content"
-            id="content"
-            placeholder="Write your blog content here..."
-            value={form.content}
-            onChange={handleChange}
-            error={errors.content}
-          />
-          <div className="-mt-2 text-right text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
-            {form.content.length} characters
-          </div>
+          <BlockEditor blocks={blocks} onChange={setBlocks} />
+          {errors.blocks && (
+            <p className="text-[14px] leading-[18px] text-red-500">{errors.blocks}</p>
+          )}
 
           {errors.general && (
             <p className="text-[14px] leading-[18px] text-red-500">{errors.general}</p>
@@ -179,7 +161,7 @@ export default function CreateBlog() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate('/')}
               className="min-h-[44px] rounded-[8px] border border-[var(--color-apple-blue)] bg-transparent px-[15px] py-2 text-[14px] font-medium leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:bg-[var(--color-secondary-hover)] active:bg-[var(--color-secondary-active)] sm:w-auto"
             >
               Cancel
@@ -196,12 +178,17 @@ export default function CreateBlog() {
         <div className="lg:hidden">
           <button
             type="button"
-            onClick={() => setShowPreview(!showPreview)}
+            onClick={() => {
+              const el = document.getElementById('create-preview-mobile');
+              if (el) el.classList.toggle('hidden');
+            }}
             className="mb-4 min-h-[44px] w-full rounded-[8px] border border-[var(--color-border)] px-4 py-2.5 text-[14px] leading-[18px] text-[var(--color-gray-dark)] transition-colors duration-200 hover:bg-[var(--color-surface)]"
           >
-            {showPreview ? 'Hide Preview' : 'Show Preview'}
+            Toggle Preview
           </button>
-          {showPreview && previewContent}
+          <div id="create-preview-mobile" className="hidden">
+            {previewContent}
+          </div>
         </div>
       </div>
     </div>
