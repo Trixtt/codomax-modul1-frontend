@@ -128,14 +128,14 @@ export default function Navbar() {
       <nav
         className={`sticky top-0 z-50 border-b bg-[rgba(255,255,255,0.85)] backdrop-blur transition-all duration-300 ${scrolled ? 'border-transparent nav-scroll-shadow' : 'border-[var(--color-border)]'} ${isLoggingOut ? 'navbar-logging-out' : ''}`}
       >
-        <div className="mx-auto flex h-[52px] max-w-[1440px] items-center justify-between px-4 md:px-6 lg:px-8 xl:px-10">
+        <div className="mx-auto flex h-[56px] max-w-[1440px] items-center justify-between px-4 md:px-6 lg:px-8 xl:px-10">
           <Link to="/" className="shrink-0 text-[19px] tracking-[-0.01em] text-[var(--color-black-primary)]">
             <span className="font-semibold">Blog</span>
             <span className="font-light">App</span>
           </Link>
 
-          <div className="hidden flex-1 items-center justify-center md:flex">
-            <div className="flex items-center gap-1">
+          <div className="hidden flex-1 justify-center md:flex">
+            <div className="flex items-end gap-1 pb-[3px]">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -148,7 +148,7 @@ export default function Navbar() {
                 >
                   {link.label}
                   {location.pathname === link.to && (
-                    <span className="absolute -bottom-[17px] left-3 right-3 h-[2px] rounded-full bg-[var(--color-black-primary)] nav-active-indicator" />
+                    <span className="absolute -bottom-[3px] left-3 right-3 h-[2px] rounded-full bg-[var(--color-black-primary)] nav-active-indicator" />
                   )}
                 </Link>
               ))}
@@ -222,7 +222,7 @@ export default function Navbar() {
         className={`slide-panel-enter fixed right-0 top-0 z-50 h-full w-[280px] bg-white md:hidden ${isOpen ? 'slide-panel-enter-open' : ''}`}
         style={{ boxShadow: isOpen ? '0 8px 32px rgba(0,0,0,0.12)' : 'none' }}
       >
-        <div className="flex h-[52px] items-center justify-between border-b border-[var(--color-border)] px-5">
+        <div className="flex h-[56px] items-center justify-between border-b border-[var(--color-border)] px-5">
           <Link to="/" onClick={closeMenu} className="text-[19px] tracking-[-0.01em] text-[var(--color-black-primary)]">
             <span className="font-semibold">Blog</span>
             <span className="font-light">App</span>
