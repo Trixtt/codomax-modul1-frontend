@@ -1,8 +1,16 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const Blog = require('../models/Blog.cjs');
 const { authMiddleware } = require('../middleware/auth.cjs');
 
 const router = express.Router();
+
+function deleteUploadedFile(url) {
+  if (!url || !url.startsWith('/uploads/')) return;
+  const filePath = path.join(__dirname, '..', '..', 'public', url);
+  fs.unlink(filePath, () => {});
+}
 
 router.get('/', async (req, res) => {
   try {
@@ -44,7 +52,7 @@ router.post('/', authMiddleware, async (req, res) => {
       category,
       author: req.user.name,
       authorId: req.user.id,
-      image: image || `https://picsum.photos/seed/blog${Date.now()}/640/360`,
+      image: image || '',
       readTime: readTime || '3 min read',
     });
 
@@ -71,6 +79,18 @@ router.put('/:id', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'You can only edit your own posts' });
     }
 
+    if (image !== undefined && image !== blog.image) {
+      deleteUploadedFile(blog.image);
+    }
+
+    if (Array.isArray(content)) {
+      const oldImages = (blog.content || []).filter((b) => b.type === 'image').map((b) => b.url);
+      const newImages = content.filter((b) => b.type === 'image').map((b) => b.url);
+      oldImages.forEach((url) => {
+        if (!newImages.includes(url)) deleteUploadedFile(url);
+      });
+    }
+
     blog.title = title;
     blog.category = category;
     if (Array.isArray(content)) {
@@ -78,7 +98,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       const firstText = content.find((b) => b.type === 'text');
       blog.excerpt = excerpt || (firstText ? firstText.content.slice(0, 120) : title);
     }
-    if (image) blog.image = image;
+    if (image !== undefined) blog.image = image;
     if (readTime) blog.readTime = readTime;
 
     await blog.save();
@@ -97,6 +117,13 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
     if (blog.authorId.toString() !== req.user.id) {
       return res.status(403).json({ message: 'You can only delete your own posts' });
+    }
+
+    deleteUploadedFile(blog.image);
+    if (Array.isArray(blog.content)) {
+      blog.content.forEach((block) => {
+        if (block.type === 'image') deleteUploadedFile(block.url);
+      });
     }
 
     await blog.deleteOne();

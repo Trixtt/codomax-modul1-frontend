@@ -9,16 +9,25 @@ export default function BlogCard({ blog }) {
       to={`/blog/${blog.id}`}
       className="group block overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow transition-all duration-200 hover:border-[var(--color-apple-blue)]"
     >
-      <div className="aspect-video overflow-hidden">
-        <img
-          src={blog.image}
-          alt={blog.title}
-          className="card-hover-image h-full w-full object-cover"
-          loading="lazy"
-          decoding="async"
-          width={640}
-          height={360}
-        />
+      <div className="aspect-video overflow-hidden bg-[var(--color-surface)]">
+        {blog.image ? (
+          <img
+            src={blog.image}
+            alt={blog.title}
+            className="card-hover-image h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+            width={640}
+            height={360}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <span className="text-[24px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+              <span className="font-semibold">Blog</span>
+              <span className="font-light">App</span>
+            </span>
+          </div>
+        )}
       </div>
       <div className="p-6">
         <div className="mb-2 flex items-center gap-2">
@@ -33,8 +42,8 @@ export default function BlogCard({ blog }) {
         <p className="mb-3 line-clamp-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
           {blog.excerpt}
         </p>
-        <div className="flex items-center justify-between text-[12px] leading-[16px] text-[var(--color-gray-medium)]">
-          <span>{blog.author}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] leading-[16px] text-[var(--color-gray-medium)]">
+          <span className="truncate">{blog.author || 'Anonymous'}</span>
           <div className="flex items-center gap-3">
             {likeCount > 0 && (
               <span className="inline-flex items-center gap-1">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { categories } from '../data/blogs';
 import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
+import FileUpload from '../components/FileUpload';
 import BlockEditor from '../components/BlockEditor';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
@@ -14,6 +15,7 @@ export default function CreateBlog() {
   const [blocks, setBlocks] = useState([{ type: 'text', content: '' }]);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   const validate = () => {
     const errs = {};
@@ -57,7 +59,7 @@ export default function CreateBlog() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
-      navigate('/');
+      navigate(`/blog/${data.blog.id}`);
     } catch (err) {
       setErrors({ general: err.message });
     } finally {
@@ -128,12 +130,11 @@ export default function CreateBlog() {
             options={categoryOptions}
           />
 
-          <FormInput
-            label="Cover Image URL"
-            id="image"
-            placeholder="https://picsum.photos/seed/myblog/640/360"
-            value={form.image}
-            onChange={handleChange}
+          <FileUpload
+            label="Cover Image"
+            preview={form.image}
+            onChange={(url) => setForm({ ...form, image: url || '' })}
+            onRemove={() => setForm({ ...form, image: '' })}
           />
 
           <BlockEditor blocks={blocks} onChange={setBlocks} />
@@ -178,17 +179,12 @@ export default function CreateBlog() {
         <div className="lg:hidden">
           <button
             type="button"
-            onClick={() => {
-              const el = document.getElementById('create-preview-mobile');
-              if (el) el.classList.toggle('hidden');
-            }}
+            onClick={() => setShowPreview(!showPreview)}
             className="mb-4 min-h-[44px] w-full rounded-[8px] border border-[var(--color-border)] px-4 py-2.5 text-[14px] leading-[18px] text-[var(--color-gray-dark)] transition-colors duration-200 hover:bg-[var(--color-surface)]"
           >
-            Toggle Preview
+            {showPreview ? 'Hide Preview' : 'Show Preview'}
           </button>
-          <div id="create-preview-mobile" className="hidden">
-            {previewContent}
-          </div>
+          {showPreview && previewContent}
         </div>
       </div>
     </div>

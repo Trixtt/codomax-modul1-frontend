@@ -24,7 +24,7 @@ export default function PasswordInput({ label, id, value, onChange, error, place
         <button
           type="button"
           onClick={() => setVisible(!visible)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-gray-medium)] transition-opacity duration-200 hover:opacity-60"
+          className="absolute right-1 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-[var(--color-gray-medium)] transition-opacity duration-200 hover:opacity-60"
           aria-label={visible ? 'Hide password' : 'Show password'}
         >
           <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

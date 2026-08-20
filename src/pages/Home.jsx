@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { categories } from '../data/blogs';
 import BlogCard from '../components/BlogCard';
+import Skeleton from '../components/Skeleton';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function Home() {
@@ -9,32 +10,38 @@ export default function Home() {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [blogs, setBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch('/api/blogs')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => setBlogs(data.blogs || []))
-      .catch(() => setBlogs([]));
+      .catch(() => setBlogs([]))
+      .finally(() => setLoading(false));
   }, []);
 
   const filtered = blogs.filter((blog) => {
     const matchSearch =
-      blog.title.toLowerCase().includes(search.toLowerCase()) ||
-      blog.excerpt.toLowerCase().includes(search.toLowerCase());
+      (blog.title || '').toLowerCase().includes(search.toLowerCase()) ||
+      (blog.excerpt || '').toLowerCase().includes(search.toLowerCase());
     const matchCategory = activeCategory === 'All' || blog.category === activeCategory;
     return matchSearch && matchCategory;
   });
 
-  const featured = blogs[0];
-  const rest = filtered.filter((b) => b.id !== featured?.id);
-  const heroImages = [blogs[0], blogs[2], blogs[4]];
+  const showFeatured = activeCategory === 'All' && !search;
+  const featured = showFeatured ? filtered[0] : null;
+  const rest = featured ? filtered.filter((b) => b.id !== featured.id) : filtered;
+  const heroImages = blogs.slice(0, 3).filter(Boolean);
 
   return (
     <div>
       <section className="px-4 pt-[80px] pb-[64px] md:px-6 md:pt-[100px] lg:px-8 lg:pt-[120px] xl:px-10">
         <div className="mx-auto max-w-[1440px] md:grid md:grid-cols-[1fr_1fr] md:items-center md:gap-12 lg:gap-16">
           <div>
-            <h1 className="mb-6 font-display text-[44px] font-semibold leading-[48px] tracking-[-0.025em] text-[var(--color-black-primary)] sm:text-[52px] sm:leading-[56px] md:text-[60px] md:leading-[64px]">
+            <h1 className="mb-6 font-display text-[36px] font-semibold leading-[42px] tracking-[-0.025em] text-[var(--color-black-primary)] sm:text-[44px] sm:leading-[48px] md:text-[60px] md:leading-[64px]">
               Share your journey with the world
             </h1>
             <p className="mb-10 text-[18px] leading-[30px] text-[var(--color-gray-medium)] md:text-[19px] md:leading-[32px]">
@@ -56,43 +63,70 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-10 flex gap-3 md:mt-0 md:h-[400px] lg:h-[440px]">
-            {blogs.length > 0 && (
+          <div className="mt-10 flex h-[200px] gap-3 sm:h-[260px] md:mt-0 md:h-[400px] lg:h-[440px]">
+            {heroImages.length >= 3 && (
               <>
-                <div className="flex-[3] overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '0ms' }}>
-                  <img
-                    src={heroImages[0].image}
-                    alt={heroImages[0].title}
-                    className="h-full w-full object-cover"
-                    width={480}
-                    height={440}
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                  />
+                <div className="flex-[3] overflow-hidden rounded-[8px] hero-image-enter bg-[var(--color-surface)]" style={{ animationDelay: '0ms' }}>
+                  {heroImages[0].image ? (
+                    <img
+                      src={heroImages[0].image}
+                      alt={heroImages[0].title}
+                      className="h-full w-full object-cover"
+                      width={480}
+                      height={440}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="text-[36px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                        <span className="font-semibold">Blog</span>
+                        <span className="font-light">App</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex-[2] flex flex-col gap-3">
-                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '120ms' }}>
-                    <img
-                      src={heroImages[1].image}
-                      alt={heroImages[1].title}
-                      className="h-full w-full object-cover"
-                      width={320}
-                      height={210}
-                      loading="eager"
-                      decoding="async"
-                    />
+                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter bg-[var(--color-surface)]" style={{ animationDelay: '120ms' }}>
+                    {heroImages[1].image ? (
+                      <img
+                        src={heroImages[1].image}
+                        alt={heroImages[1].title}
+                        className="h-full w-full object-cover"
+                        width={320}
+                        height={210}
+                        loading="eager"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <span className="text-[24px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                          <span className="font-semibold">Blog</span>
+                          <span className="font-light">App</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter" style={{ animationDelay: '240ms' }}>
-                    <img
-                      src={heroImages[2].image}
-                      alt={heroImages[2].title}
-                      className="h-full w-full object-cover"
-                      width={320}
-                      height={210}
-                      loading="eager"
-                      decoding="async"
-                    />
+                  <div className="flex-1 overflow-hidden rounded-[8px] hero-image-enter bg-[var(--color-surface)]" style={{ animationDelay: '240ms' }}>
+                    {heroImages[2].image ? (
+                      <img
+                        src={heroImages[2].image}
+                        alt={heroImages[2].title}
+                        className="h-full w-full object-cover"
+                        width={320}
+                        height={210}
+                        loading="eager"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <span className="text-[24px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                          <span className="font-semibold">Blog</span>
+                          <span className="font-light">App</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </>
@@ -109,7 +143,7 @@ export default function Home() {
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
                 aria-pressed={activeCategory === cat}
-                className={`relative pb-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
+                className={`relative min-h-[44px] px-1 pb-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
                   activeCategory === cat
                     ? 'text-[var(--color-black-primary)]'
                     : 'text-[var(--color-gray-medium)] hover:text-[var(--color-gray-dark)]'
@@ -140,7 +174,7 @@ export default function Home() {
               {search && (
                 <button
                   onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-gray-medium)] transition-opacity duration-200 hover:opacity-60"
+                  className="absolute right-2 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-[var(--color-gray-medium)] transition-opacity duration-200 hover:opacity-60"
                   aria-label="Clear search"
                 >
                   <svg className="h-[16px] w-[16px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -151,10 +185,32 @@ export default function Home() {
             </div>
           </div>
 
-          {featured && activeCategory === 'All' && !search && (
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white">
+                  <Skeleton className="aspect-video rounded-none" />
+                  <div className="p-6 space-y-3">
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/3" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : featured && (
             <Link to={`/blog/${featured.id}`} className="group mb-6 block overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white transition-all duration-200 hover:border-[var(--color-apple-blue)] md:grid md:grid-cols-[1fr_1fr]">
-              <div className="aspect-video overflow-hidden md:aspect-auto md:h-full md:min-h-[320px]">
-                <img src={featured.image} alt={featured.title} className="card-hover-image h-full w-full object-cover" loading="eager" fetchPriority="high" decoding="async" width={720} height={480} />
+              <div className="aspect-video overflow-hidden md:aspect-auto md:h-full md:min-h-[320px] bg-[var(--color-surface)]">
+                {featured.image ? (
+                  <img src={featured.image} alt={featured.title} className="card-hover-image h-full w-full object-cover" loading="eager" fetchPriority="high" decoding="async" width={720} height={480} />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <span className="text-[36px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                      <span className="font-semibold">Blog</span>
+                      <span className="font-light">App</span>
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-col justify-center p-6 md:p-8">
                 <div className="mb-3 flex items-center gap-2">

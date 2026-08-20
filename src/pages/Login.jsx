@@ -118,7 +118,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2.5 text-[15px] font-medium leading-[20px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70 disabled:cursor-not-allowed disabled:opacity-[0.36]"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2.5 text-[15px] font-medium leading-[20px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70 disabled:cursor-not-allowed disabled:opacity-[0.36]"
             >
               {loading && (
                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -131,7 +131,7 @@ export default function Login() {
 
             <p className="text-center text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
               Don&apos;t have an account?{' '}
-              <Link to="/register" className="font-medium text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">
+              <Link to="/register" className="inline-flex min-h-[44px] items-center font-medium text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">
                 Sign up
               </Link>
             </p>

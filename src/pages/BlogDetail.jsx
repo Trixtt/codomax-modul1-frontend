@@ -41,7 +41,10 @@ export default function BlogDetail() {
 
   useEffect(() => {
     fetch(`/api/blogs/${id}/comments`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => setComments(data.comments || []))
       .catch(() => setComments([]));
   }, [id]);
@@ -92,6 +95,7 @@ export default function BlogDetail() {
   };
 
   const handleDeleteComment = async (commentId) => {
+    if (!window.confirm('Delete this comment?')) return;
     try {
       const token = getToken();
       const res = await fetch(`/api/blogs/${id}/comments/${commentId}`, {
@@ -145,8 +149,8 @@ export default function BlogDetail() {
 
   return (
     <article>
-      {blog.image && (
-        <div className="aspect-[2/1] w-full max-h-[420px] overflow-hidden">
+      <div className="aspect-[2/1] w-full max-h-[420px] overflow-hidden bg-[var(--color-surface)]">
+        {blog.image ? (
           <img
             src={blog.image}
             alt={blog.title}
@@ -155,19 +159,32 @@ export default function BlogDetail() {
             width={1200}
             height={600}
           />
-        </div>
-      )}
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <span className="text-[36px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+              <span className="font-semibold">Blog</span>
+              <span className="font-light">App</span>
+            </span>
+          </div>
+        )}
+      </div>
 
       <div className="mx-auto max-w-[720px] px-4 py-[40px] md:px-6 lg:px-8 xl:px-10">
         <Link to="/" className="mb-8 inline-block text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">
           Back to all articles
         </Link>
 
+        {blog.image && (
+          <p className="mb-3 text-[12px] leading-[16px] text-[var(--color-gray-medium)] italic">
+            Cover image
+          </p>
+        )}
+
         <div className="mb-4 flex items-center gap-2">
           <span className="rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">
             {blog.category}
           </span>
-          <span className="text-[12px] leading-[16px] text-[var(--color-gray-medium)]">{blog.readTime}</span>
+          <span className="text-[12px] leading-[16px] text-[var(--color-gray-medium)]">{blog.readTime || ''}</span>
         </div>
 
         <h1 className="mb-5 font-display text-[36px] font-semibold leading-[42px] tracking-[-0.01em] text-[var(--color-black-primary)] md:text-[40px] md:leading-[46px]">
@@ -175,12 +192,12 @@ export default function BlogDetail() {
         </h1>
 
         <div className="mb-10 flex items-center gap-3 rounded-[8px] bg-[var(--color-surface)] px-4 py-3 text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
-          <span className="font-medium text-[var(--color-black-primary)]">{blog.author}</span>
+          <span className="font-medium text-[var(--color-black-primary)]">{blog.author || 'Anonymous'}</span>
           <span>&middot;</span>
-          <span>{blog.date}</span>
+          <span>{blog.date || ''}</span>
         </div>
 
-        <div className="space-y-5 text-[17px] leading-[1.75] text-[var(--color-black-primary)]">
+        <div className="space-y-5 text-[17px] leading-[1.75] text-[var(--color-black-primary)]" style={{ overflowWrap: 'break-word', wordBreak: 'break-word' }}>
           {contentBlocks.map((block, i) => {
             if (block.type === 'image' && block.url) {
               return (
@@ -220,7 +237,7 @@ export default function BlogDetail() {
               <svg className="h-[18px] w-[18px]" fill={liked ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
               </svg>
-              {likeCount > 0 ? `${likeCount} ` : ''}{likeCount === 1 ? 'Like' : 'Likes'}
+              {likeCount > 0 ? `${likeCount} ` : ''}{likeCount === 1 ? 'Like' : 'Like'}
             </button>
             <span className="text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
               {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
@@ -270,14 +287,14 @@ export default function BlogDetail() {
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[var(--color-surface)] text-[11px] font-semibold text-[var(--color-gray-dark)]">
-                        {comment.userName?.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                        {comment.userName?.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
                       </div>
                       <span className="text-[14px] font-medium text-[var(--color-black-primary)]">{comment.userName}</span>
                     </div>
                     {user && user.id === comment.userId && (
                       <button
                         onClick={() => handleDeleteComment(comment.id)}
-                        className="text-[12px] text-[var(--color-gray-medium)] transition-colors hover:text-red-500"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 py-1 text-[12px] text-[var(--color-gray-medium)] transition-colors hover:text-red-500"
                       >
                         Delete
                       </button>

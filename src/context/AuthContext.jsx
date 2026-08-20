@@ -8,6 +8,10 @@ export function AuthProvider({ children }) {
     if (stored) {
       try {
         const payload = JSON.parse(atob(stored.split('.')[1]));
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+          localStorage.removeItem('blogapp_token');
+          return null;
+        }
         return { id: payload.id, name: payload.name, email: payload.email };
       } catch {
         localStorage.removeItem('blogapp_token');

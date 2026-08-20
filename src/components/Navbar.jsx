@@ -48,7 +48,7 @@ export default function Navbar() {
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
-  const initials = user ? user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '';
+  const initials = user ? user.name.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '';
 
   return (
     <>
@@ -64,7 +64,7 @@ export default function Navbar() {
               <Link
                 key={link.to}
                 to={link.to}
-                className={`relative px-3 py-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
+                className={`relative min-h-[44px] px-3 py-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
                   location.pathname === link.to
                     ? 'text-[var(--color-black-primary)]'
                     : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
@@ -98,7 +98,7 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className="px-3 py-1 text-[15px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
+                  className="min-h-[44px] px-3 py-1 text-[15px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
                 >
                   Log in
                 </Link>
@@ -164,7 +164,7 @@ export default function Navbar() {
               key={link.to}
               to={link.to}
               onClick={closeMenu}
-              className={`py-3 text-[17px] font-medium transition-colors duration-200 ${
+              className={`min-h-[44px] py-3 text-[17px] font-medium transition-colors duration-200 ${
                 location.pathname === link.to
                   ? 'text-[var(--color-black-primary)]'
                   : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
@@ -186,7 +186,7 @@ export default function Navbar() {
               </div>
               <button
                 onClick={() => { logout(); navigate('/'); closeMenu(); }}
-                className="mt-2 rounded-[8px] border border-[var(--color-border)] bg-white py-2.5 text-center text-[14px] font-medium text-[var(--color-black-primary)] transition-all duration-200 hover:border-[var(--color-border-hover)]"
+                className="mt-2 min-h-[44px] rounded-[8px] border border-[var(--color-border)] bg-white py-2.5 text-center text-[14px] font-medium text-[var(--color-black-primary)] transition-all duration-200 hover:border-[var(--color-border-hover)]"
               >
                 Sign out
               </button>
@@ -196,14 +196,14 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={closeMenu}
-                className="py-3 text-[17px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
+                className="min-h-[44px] py-3 text-[17px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
                 onClick={closeMenu}
-                className="mt-2 rounded-[8px] bg-[var(--color-black-primary)] py-2.5 text-center text-[14px] font-medium text-white transition-opacity duration-200 hover:opacity-80"
+                className="mt-2 min-h-[44px] rounded-[8px] bg-[var(--color-black-primary)] py-2.5 text-center text-[14px] font-medium text-white transition-opacity duration-200 hover:opacity-80"
               >
                 Sign up
               </Link>

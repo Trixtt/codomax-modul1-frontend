@@ -11,10 +11,14 @@ export default function Dashboard() {
   const [posts, setPosts] = useState([]);
   const [view, setView] = useState('card');
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     fetch('/api/blogs')
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load');
+        return res.json();
+      })
       .then((data) => {
         const mine = (data.blogs || []).filter((b) => b.authorId === user?.id);
         setPosts(mine);
@@ -25,6 +29,7 @@ export default function Dashboard() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
+    setDeletingId(id);
     try {
       const token = getToken();
       const res = await fetch(`/api/blogs/${id}`, {
@@ -37,6 +42,8 @@ export default function Dashboard() {
       }
     } catch {
       showToast('Failed to delete post', 'error');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -111,8 +118,17 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <div key={post.id} className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow transition-all duration-200 hover:border-[var(--color-apple-blue)]">
-              <div className="aspect-video overflow-hidden">
-                <img src={post.image} alt={post.title} className="card-hover-image h-full w-full object-cover" loading="lazy" width={640} height={360} />
+              <div className="aspect-video overflow-hidden bg-[var(--color-surface)]">
+                {post.image ? (
+                  <img src={post.image} alt={post.title} className="card-hover-image h-full w-full object-cover" loading="lazy" width={640} height={360} />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <span className="text-[24px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                      <span className="font-semibold">Blog</span>
+                      <span className="font-light">App</span>
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="p-6">
                 <span className="mb-2 inline-block rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">
@@ -135,9 +151,10 @@ export default function Dashboard() {
                   </Link>
                   <button
                     onClick={() => handleDelete(post.id)}
-                    className="btn-ghost min-h-[44px] flex-1 px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200!"
+                    disabled={deletingId === post.id}
+                    className="btn-ghost min-h-[44px] flex-1 px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200! disabled:opacity-50"
                   >
-                    Delete
+                    {deletingId === post.id ? 'Deleting...' : 'Delete'}
                   </button>
                 </div>
               </div>
@@ -155,9 +172,17 @@ export default function Dashboard() {
           {posts.map((post) => (
             <div key={post.id} className="flex flex-col gap-2 border-b border-[var(--color-border)] p-4 transition-colors duration-200 hover:bg-[var(--color-surface)] last:border-0 sm:grid sm:grid-cols-[1fr_150px_100px_120px] sm:items-center sm:gap-4 sm:px-6 sm:py-4">
               <div className="flex items-center gap-3 sm:gap-4">
-                <img src={post.image} alt={post.title} className="h-10 w-10 rounded-[8px] object-cover sm:h-12 sm:w-12" width={48} height={48} />
+                {post.image ? (
+                  <img src={post.image} alt={post.title} className="h-10 w-10 rounded-[8px] object-cover sm:h-12 sm:w-12" width={48} height={48} />
+                ) : (
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-[var(--color-surface)] sm:h-12 sm:w-12">
+                    <span className="text-[11px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                      <span className="font-semibold">B</span><span className="font-light">A</span>
+                    </span>
+                  </div>
+                )}
                 <div>
-                  <span className="font-medium text-[var(--color-black-primary)]">{post.title}</span>
+                  <span className="font-medium text-[var(--color-black-primary)] truncate">{post.title}</span>
                   <div className="mt-0.5 flex gap-2 text-[12px] leading-[16px] text-[var(--color-gray-medium)] sm:hidden">
                     <span>{post.category}</span>
                     <span>&middot;</span>
@@ -182,9 +207,10 @@ export default function Dashboard() {
                 </Link>
                 <button
                   onClick={() => handleDelete(post.id)}
-                  className="btn-ghost min-h-[44px] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200!"
+                  disabled={deletingId === post.id}
+                  className="btn-ghost min-h-[44px] px-3 py-2.5 text-[14px] leading-[18px] text-red-500 hover:bg-red-50! hover:border-red-200! disabled:opacity-50"
                 >
-                  Delete
+                  {deletingId === post.id ? '...' : 'Delete'}
                 </button>
               </div>
             </div>
