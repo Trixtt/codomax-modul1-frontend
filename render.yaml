@@ -2,8 +2,11 @@ services:
   - type: web
     name: blog-app
     runtime: node
+    plan: free
+    autoDeploy: true
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: MONGODB_URI
         sync: false

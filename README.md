@@ -5,15 +5,16 @@ A full-stack blogging platform built with React 19, Express 5, and MongoDB Atlas
 ## Features
 
 - **Authentication** - Register/login with JWT tokens and bcrypt password hashing
-- **Block Editor** - Create rich posts with text and image blocks, reorder with drag controls
+- **Block Editor** - Create rich posts with text and image blocks, reorder with move controls
+- **Rich Text Formatting** - Per-block WYSIWYG toolbar: bold/italic/underline/strikethrough, H2/H3 headings, font family & size, 4 text alignments, ordered/unordered lists, clear formatting — sanitized on input and render (XSS-safe, zero dependencies)
 - **Image Upload** - Client-side compression (Canvas API), drag & drop, 5 MB limit
-- **Blog Feed** - Category filtering, keyword search, featured post highlight
+- **Blog Feed** - Category filtering, keyword search, featured post highlight (most-liked of the latest), "See All" inline expansion
 - **Blog Detail** - Cover image display, block content rendering, like/unlike, threaded comments
 - **Dashboard** - Card/list view toggle, edit/delete own posts with confirmation
 - **Responsive Design** - Mobile-first layout with hamburger menu and slide-out panel
 - **Skeleton Loading** - Shimmer placeholders on all data-fetching pages
 - **Toast Notifications** - Non-intrusive success/error/info alerts
-- **Security** - Helmet headers, CORS config, JWT auth middleware, input validation
+- **Security** - Helmet headers, CORS config, JWT auth middleware, HTML whitelist sanitizer, input validation
 
 ## Tech Stack
 
@@ -48,6 +49,15 @@ Create a `.env` file in the project root:
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/blogapp?retryWrites=true&w=majority
 JWT_SECRET=<generate_a_strong_random_string>
 ```
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MONGODB_URI` | Yes | MongoDB connection string (Atlas SRV or local) |
+| `JWT_SECRET` | Yes | Secret used to sign auth tokens |
+| `PORT` | No | Server port (default `3001`) |
+| `NODE_ENV` | No | Set to `production` to serve the built frontend |
+| `CORS_ORIGIN` | No | Allowed origin for cross-origin API calls |
+| `DNS_SERVERS` | No | Comma-separated DNS servers (e.g. `1.1.1.1,8.8.8.8`) — useful on networks where SRV lookups fail |
 
 ### Seed Database
 
@@ -118,18 +128,39 @@ blog-app/
 
 ## Deployment (Render)
 
-1. Push code to GitHub
-2. Create a new **Web Service** on [Render](https://render.com)
-3. Connect your GitHub repo
-4. Configure:
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `npm start`
-5. Add environment variables in Render dashboard:
+The repo ships with a [`render.yaml`](render.yaml) Blueprint, so deploying takes a few clicks.
+
+### Prerequisite: MongoDB Atlas Network Access
+
+Render's free tier uses dynamic outbound IPs, so Atlas must accept connections from anywhere:
+
+1. Open your cluster in MongoDB Atlas → **Network Access**
+2. **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`)
+
+### Option A — Blueprint (recommended)
+
+1. Push this repo to GitHub
+2. On [Render](https://dashboard.render.com): **New +** → **Blueprint** → select the repo
+3. Render reads `render.yaml` automatically (build & start commands included)
+4. Fill in `MONGODB_URI` when prompted (`JWT_SECRET` is auto-generated)
+5. Click **Apply** and wait for the build (~3–5 minutes)
+
+### Option B — Manual Web Service
+
+1. **New +** → **Web Service** → connect the repo
+2. **Build Command:** `npm install --include=dev && npm run build`
+3. **Start Command:** `npm start`
+4. Environment variables:
    - `MONGODB_URI` - Your MongoDB Atlas connection string
    - `JWT_SECRET` - A strong random string
    - `NODE_ENV` - `production`
-   - `CORS_ORIGIN` - Your Render service URL (e.g., `https://your-app.onrender.com`)
-6. Deploy
+   - `CORS_ORIGIN` - Your Render service URL, e.g. `https://your-app.onrender.com` (only needed for cross-origin setups; same-origin serving works without it)
+5. Deploy
+
+### Free tier notes
+
+- The service sleeps after ~15 minutes idle; the first request afterwards takes 30–60s (cold start)
+- Disk is ephemeral: uploaded images are lost on redeploy/restart. For persistent media, integrate a CDN storage such as Cloudinary
 
 ## License
 
