@@ -14,18 +14,20 @@ export default function Footer() {
               A place to write, read, and share.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-              <Link to="/" className="inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] leading-[18px] text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-apple-blue)]">
-                Home
-              </Link>
-              <Link to="/dashboard" className="inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] leading-[18px] text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-apple-blue)]">
-                Dashboard
-              </Link>
-              <Link to="/create" className="inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] leading-[18px] text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-apple-blue)]">
-                Create
-              </Link>
-              <Link to="/login" className="inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] leading-[18px] text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-apple-blue)]">
-                Login
-              </Link>
+              {[
+                { to: '/', label: 'Home' },
+                { to: '/dashboard', label: 'Dashboard' },
+                { to: '/create', label: 'Create' },
+                { to: '/login', label: 'Login' },
+              ].map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className="link-underline inline-flex min-h-[44px] items-center px-3 py-2 text-[14px] leading-[18px] text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-apple-blue)]"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </div>
           </div>
           <div className="mt-8 text-center text-[12px] leading-[16px] text-[var(--color-placeholder)]">

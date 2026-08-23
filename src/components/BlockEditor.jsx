@@ -1,10 +1,13 @@
 import FileUpload from './FileUpload';
+import TextBlockEditor from './TextBlockEditor';
+
+const makeId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 export default function BlockEditor({ blocks, onChange }) {
   const addBlock = (type, afterIndex) => {
     const newBlock = type === 'text'
-      ? { type: 'text', content: '' }
-      : { type: 'image', url: '', caption: '' };
+      ? { id: makeId(), type: 'text', content: '' }
+      : { id: makeId(), type: 'image', url: '', caption: '' };
     const updated = [...blocks];
     updated.splice(afterIndex + 1, 0, newBlock);
     onChange(updated);
@@ -33,7 +36,7 @@ export default function BlockEditor({ blocks, onChange }) {
     <div className="space-y-3">
       <label className="block text-[14px] font-medium leading-[18px] text-[var(--color-gray-dark)]">Content</label>
       {blocks.map((block, i) => (
-        <div key={i} className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+        <div key={block.id || `idx-${i}`} className="rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[12px] font-semibold uppercase tracking-wide text-[var(--color-gray-medium)]">
               {block.type === 'text' ? 'Text Block' : 'Image Block'}
@@ -70,12 +73,9 @@ export default function BlockEditor({ blocks, onChange }) {
           </div>
 
           {block.type === 'text' ? (
-            <textarea
+            <TextBlockEditor
               value={block.content}
-              onChange={(e) => updateBlock(i, 'content', e.target.value)}
-              placeholder="Write a paragraph..."
-              rows={3}
-              className="w-full rounded-[8px] border border-[var(--color-input-border)] bg-white px-3 py-2.5 text-[15px] leading-[24px] text-[var(--color-black-primary)] outline-none transition-all duration-200 focus:border-[var(--color-apple-blue)] focus:shadow-[0_0_0_3px_var(--color-focus-ring)] placeholder:text-[var(--color-placeholder)]"
+              onChange={(html) => updateBlock(i, 'content', html)}
             />
           ) : (
             <div className="space-y-3">

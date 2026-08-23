@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 
 const publicLinks = [
@@ -135,12 +136,12 @@ export default function Navbar() {
           </Link>
 
           <div className="hidden flex-1 justify-center md:flex">
-            <div className="flex items-end gap-1 pb-[3px]">
+            <div className="flex items-center gap-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`relative min-h-[44px] px-3 py-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
+                  className={`relative flex min-h-[44px] items-center px-3 py-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
                     location.pathname === link.to
                       ? 'text-[var(--color-black-primary)]'
                       : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
@@ -148,7 +149,11 @@ export default function Navbar() {
                 >
                   {link.label}
                   {location.pathname === link.to && (
-                    <span className="absolute -bottom-[3px] left-3 right-3 h-[2px] rounded-full bg-[var(--color-black-primary)] nav-active-indicator" />
+                    <motion.span
+                      layoutId="nav-active-indicator"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute -bottom-[3px] left-3 right-3 h-[2px] rounded-full bg-[var(--color-black-primary)]"
+                    />
                   )}
                 </Link>
               ))}
@@ -178,7 +183,7 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  className="min-h-[44px] px-3 py-1 text-[15px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
+                  className="flex min-h-[44px] items-center px-3 py-1 text-[15px] font-medium text-[var(--color-gray-medium)] transition-colors duration-200 hover:text-[var(--color-black-primary)]"
                 >
                   Log in
                 </Link>
@@ -239,19 +244,25 @@ export default function Navbar() {
         </div>
 
         <div className={`flex flex-col px-5 pt-4 transition-opacity duration-300 ${isLoggingOut ? 'opacity-0' : 'opacity-100'}`}>
-          {navLinks.map((link) => (
-            <Link
+          {navLinks.map((link, i) => (
+            <motion.div
               key={link.to}
-              to={link.to}
-              onClick={closeMenu}
-              className={`flex min-h-[44px] items-center py-3 text-[17px] font-medium transition-colors duration-200 ${
-                location.pathname === link.to
-                  ? 'text-[var(--color-black-primary)]'
-                  : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
-              }`}
+              initial={{ opacity: 0, x: 24 }}
+              animate={isOpen ? { opacity: 1, x: 0 } : { opacity: 0, x: 24 }}
+              transition={{ delay: isOpen ? 0.06 * i + 0.05 : 0, duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
             >
-              {link.label}
-            </Link>
+              <Link
+                to={link.to}
+                onClick={closeMenu}
+                className={`flex min-h-[44px] items-center py-3 text-[17px] font-medium transition-colors duration-200 ${
+                  location.pathname === link.to
+                    ? 'text-[var(--color-black-primary)]'
+                    : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
+                }`}
+              >
+                {link.label}
+              </Link>
+            </motion.div>
           ))}
 
           <div className="my-4 h-px bg-[var(--color-border)]" />

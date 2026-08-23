@@ -6,6 +6,12 @@ import FormInput from '../components/FormInput';
 import FileUpload from '../components/FileUpload';
 import BlockEditor from '../components/BlockEditor';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { sanitizeRichText, stripRichText } from '../utils/richText';
+
+const makeId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+const withIds = (list) =>
+  list.map((b) => ({ ...b, id: b.id || makeId() }));
 
 export default function EditBlog() {
   const { id } = useParams();
@@ -13,7 +19,7 @@ export default function EditBlog() {
   const navigate = useNavigate();
   const { getToken } = useAuth();
   const [form, setForm] = useState({ title: '', category: '', image: '' });
-  const [blocks, setBlocks] = useState([{ type: 'text', content: '' }]);
+  const [blocks, setBlocks] = useState([{ id: makeId(), type: 'text', content: '' }]);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,7 +36,11 @@ export default function EditBlog() {
         if (!cancelled && data.blog) {
           const b = data.blog;
           setForm({ title: b.title, category: b.category, image: b.image || '' });
-          setBlocks(Array.isArray(b.content) && b.content.length > 0 ? b.content : [{ type: 'text', content: b.content || '' }]);
+          setBlocks(
+            Array.isArray(b.content) && b.content.length > 0
+              ? withIds(b.content)
+              : [{ id: makeId(), type: 'text', content: b.content || '' }]
+          );
         }
       })
       .catch((err) => {
@@ -46,7 +56,7 @@ export default function EditBlog() {
     const errs = {};
     if (!form.title.trim()) errs.title = 'Title is required';
     if (!form.category) errs.category = 'Please select a category';
-    const hasContent = blocks.some((b) => b.type === 'text' && b.content.trim());
+    const hasContent = blocks.some((b) => b.type === 'text' && stripRichText(b.content));
     if (!hasContent) errs.blocks = 'Add at least one text block with content';
     return errs;
   };
@@ -116,11 +126,19 @@ export default function EditBlog() {
       <div className="mt-3 space-y-3">
         {previewBlocks.map((block, i) => (
           block.type === 'text' ? (
-            <p key={i} className="text-[14px] leading-[22px] text-[var(--color-gray-medium)]">
-              {block.content || 'Empty text block...'}
-            </p>
+            stripRichText(block.content) ? (
+              <div
+                key={block.id || i}
+                className="rich-text-preview rich-text-content text-[14px] leading-[22px] text-[var(--color-gray-medium)]"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.content) }}
+              />
+            ) : (
+              <p key={block.id || i} className="text-[14px] leading-[22px] italic text-[var(--color-placeholder)]">
+                Empty text block...
+              </p>
+            )
           ) : (
-            <img key={i} src={block.url} alt={block.caption || ''} className="w-full rounded-[8px] object-cover" style={{ maxHeight: 160 }} />
+            <img key={block.id || i} src={block.url} alt={block.caption || ''} className="w-full rounded-[8px] object-cover" style={{ maxHeight: 160 }} />
           )
         ))}
       </div>

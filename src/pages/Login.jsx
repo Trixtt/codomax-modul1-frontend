@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
 import PasswordInput from '../components/PasswordInput';
@@ -58,11 +59,11 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <div className="relative hidden h-screen md:flex md:w-1/2 lg:w-[55%]">
+      <div className="relative hidden h-screen overflow-hidden md:flex md:w-1/2 lg:w-[55%]">
         <img
           src="https://picsum.photos/seed/writer-desk-cozy/640/720"
           alt="A cozy writer's workspace"
-          className="h-full w-full object-cover"
+          className="ken-burns h-full w-full object-cover"
           decoding="async"
           width={640}
           height={720}
@@ -79,7 +80,12 @@ export default function Login() {
       </div>
 
       <div className="flex flex-1 items-center justify-center px-6 py-12 md:px-12 lg:px-16">
-        <div className="w-full max-w-[380px]">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
+          className="w-full max-w-[380px]"
+        >
           <Link to="/" className="mb-10 inline-block text-[20px] font-semibold tracking-[-0.01em] text-[var(--color-black-primary)] md:hidden">
             BlogApp
           </Link>
@@ -118,7 +124,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2.5 text-[15px] font-medium leading-[20px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70 disabled:cursor-not-allowed disabled:opacity-[0.36]"
+              className="btn-shine flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-[15px] py-2.5 text-[15px] font-medium leading-[20px] text-white transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-[0_8px_22px_rgba(29,29,31,0.2)] active:translate-y-0 active:opacity-80 disabled:cursor-not-allowed disabled:opacity-[0.36] disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
               {loading && (
                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -136,7 +142,7 @@ export default function Login() {
               </Link>
             </p>
           </form>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

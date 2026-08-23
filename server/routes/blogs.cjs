@@ -33,6 +33,14 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+function htmlToPlainText(value) {
+  return String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { title, excerpt, content, category, image, readTime } = req.body;
@@ -43,7 +51,7 @@ router.post('/', authMiddleware, async (req, res) => {
 
     const blocks = Array.isArray(content) ? content : [{ type: 'text', content: content || '' }];
     const firstText = blocks.find((b) => b.type === 'text');
-    const autoExcerpt = excerpt || (firstText ? firstText.content.slice(0, 120) : title);
+    const autoExcerpt = excerpt || (firstText ? htmlToPlainText(firstText.content).slice(0, 120) : title);
 
     const blog = await Blog.create({
       title,
@@ -96,7 +104,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (Array.isArray(content)) {
       blog.content = content;
       const firstText = content.find((b) => b.type === 'text');
-      blog.excerpt = excerpt || (firstText ? firstText.content.slice(0, 120) : title);
+      blog.excerpt = excerpt || (firstText ? htmlToPlainText(firstText.content).slice(0, 120) : title);
     }
     if (image !== undefined) blog.image = image;
     if (readTime) blog.readTime = readTime;

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import Skeleton from '../components/Skeleton';
+import Reveal, { StaggerGroup, StaggerItem } from '../components/Reveal';
 import { showToast } from '../lib/toast';
 
 export default function Dashboard() {
@@ -64,21 +66,29 @@ export default function Dashboard() {
 
       <div className="mb-10 flex items-center justify-between">
         <h2 className="text-[24px] font-semibold leading-[28px] text-[var(--color-black-primary)]">My Posts ({posts.length})</h2>
-        <div className="flex rounded-[8px] border border-[var(--color-border)]">
-          <button
-            onClick={() => setView('card')}
-            aria-pressed={view === 'card'}
-            className={`min-h-[44px] rounded-l-[8px] px-4 py-2.5 text-[14px] leading-[18px] transition-colors duration-200 ${view === 'card' ? 'bg-[var(--color-black-primary)] text-white' : 'text-[var(--color-gray-medium)] hover:bg-[var(--color-surface)]'}`}
-          >
-            Cards
-          </button>
-          <button
-            onClick={() => setView('list')}
-            aria-pressed={view === 'list'}
-            className={`min-h-[44px] rounded-r-[8px] px-4 py-2.5 text-[14px] leading-[18px] transition-colors duration-200 ${view === 'list' ? 'bg-[var(--color-black-primary)] text-white' : 'text-[var(--color-gray-medium)] hover:bg-[var(--color-surface)]'}`}
-          >
-            List
-          </button>
+        <div className="flex rounded-[8px] border border-[var(--color-border)] bg-white p-[3px]">
+          {[
+            { key: 'card', label: 'Cards' },
+            { key: 'list', label: 'List' },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setView(tab.key)}
+              aria-pressed={view === tab.key}
+              className={`relative min-h-[38px] rounded-[6px] px-4 text-[14px] font-medium leading-[18px] transition-colors duration-200 ${
+                view === tab.key ? 'text-white' : 'text-[var(--color-gray-medium)] hover:text-[var(--color-black-primary)]'
+              }`}
+            >
+              {view === tab.key && (
+                <motion.span
+                  layoutId="dashboard-view-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-[6px] bg-[var(--color-black-primary)]"
+                />
+              )}
+              <span className="relative">{tab.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -107,17 +117,23 @@ export default function Dashboard() {
           </div>
         )
       ) : posts.length === 0 ? (
-        <div className="rounded-[8px] border border-dashed border-[var(--color-border-hover)] py-20 text-center">
+        <Reveal className="rounded-[8px] border border-dashed border-[var(--color-border-hover)] py-20 text-center">
+          <div className="float-slow mx-auto mb-5 flex h-[64px] w-[64px] items-center justify-center rounded-[16px] bg-[var(--color-surface)]">
+            <svg className="h-[28px] w-[28px] text-[var(--color-gray-medium)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+            </svg>
+          </div>
           <p className="font-display text-[20px] font-semibold leading-[28px] text-[var(--color-gray-dark)]">Nothing here yet.</p>
           <p className="mt-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">Start writing to see your posts here.</p>
-          <Link to="/create" className="btn-primary mt-6 inline-flex min-h-[44px] items-center justify-center px-5 py-2 text-[14px] leading-[18px]">
+          <Link to="/create" className="btn-shine mt-6 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-5 py-2 text-[14px] font-medium leading-[18px] text-white transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-[0_8px_22px_rgba(29,29,31,0.2)] active:translate-y-0 active:opacity-80">
             Create your first post
           </Link>
-        </div>
+        </Reveal>
       ) : view === 'card' ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGroup className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
-            <div key={post.id} className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow transition-all duration-200 hover:border-[var(--color-apple-blue)]">
+            <StaggerItem key={post.id}>
+              <div className="group overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow card-lift transition-all duration-200 hover:border-[var(--color-apple-blue)]">
               <div className="aspect-video overflow-hidden bg-[var(--color-surface)]">
                 {post.image ? (
                   <img src={post.image} alt={post.title} className="card-hover-image h-full w-full object-cover" loading="lazy" width={640} height={360} />
@@ -158,9 +174,10 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
-            </div>
+              </div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
       ) : (
         <div className="overflow-hidden rounded-[8px] border border-[var(--color-border)]">
           <div className="hidden border-b border-[var(--color-border)] bg-[var(--color-surface)] text-left text-[12px] font-semibold uppercase tracking-wide text-[var(--color-gray-dark)] sm:grid sm:grid-cols-[1fr_150px_100px_120px] sm:gap-4 sm:px-6 sm:py-3">

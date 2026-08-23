@@ -7,7 +7,7 @@ export default function BlogCard({ blog }) {
   return (
     <Link
       to={`/blog/${blog.id}`}
-      className="group block overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow transition-all duration-200 hover:border-[var(--color-apple-blue)]"
+      className="group flex h-full flex-col overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white card-shadow card-lift transition-all duration-200 hover:border-[var(--color-apple-blue)]"
     >
       <div className="aspect-video overflow-hidden bg-[var(--color-surface)]">
         {blog.image ? (
@@ -29,22 +29,22 @@ export default function BlogCard({ blog }) {
           </div>
         )}
       </div>
-      <div className="p-6">
+      <div className="flex flex-1 flex-col p-6">
         <div className="mb-2 flex items-center gap-2">
-          <span className="rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">
+          <span className="rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)] transition-colors duration-200 group-hover:bg-[rgba(0,113,227,0.08)] group-hover:text-[var(--color-apple-blue)]">
             {blog.category}
           </span>
           <span className="text-[12px] leading-[16px] text-[var(--color-gray-medium)]">{blog.readTime}</span>
         </div>
-        <h3 className="mb-2 font-display text-[22px] font-semibold leading-[26px] text-[var(--color-black-primary)] transition-colors duration-200 group-hover:text-[var(--color-apple-blue)]">
+        <h3 className="mb-2 line-clamp-2 font-display text-[22px] font-semibold leading-[26px] text-[var(--color-black-primary)] transition-colors duration-200 group-hover:text-[var(--color-apple-blue)]">
           {blog.title}
         </h3>
         <p className="mb-3 line-clamp-2 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
           {blog.excerpt}
         </p>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] leading-[16px] text-[var(--color-gray-medium)]">
-          <span className="truncate">{blog.author || 'Anonymous'}</span>
-          <div className="flex items-center gap-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-[16px] text-[var(--color-gray-medium)]">
+            <span className="truncate">{blog.author || 'Anonymous'}</span>
             {likeCount > 0 && (
               <span className="inline-flex items-center gap-1">
                 <svg className="h-[13px] w-[13px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -63,6 +63,12 @@ export default function BlogCard({ blog }) {
             )}
             <span>{blog.date}</span>
           </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-apple-blue)] px-3.5 py-1 text-[13px] font-medium leading-[16px] text-[var(--color-apple-blue)] transition-all duration-200 group-hover:bg-[var(--color-apple-blue)] group-hover:text-white">
+            Read More
+            <svg className="h-[12px] w-[12px] transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+          </span>
         </div>
       </div>
     </Link>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import Layout from './components/Layout';
 import { useAuth } from './context/AuthContext';
 
@@ -28,21 +29,23 @@ function ProtectedRoute({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<LoadingFallback />}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route element={<Layout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/blog/:id" element={<BlogDetail />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/create" element={<ProtectedRoute><CreateBlog /></ProtectedRoute>} />
-            <Route path="/edit/:id" element={<ProtectedRoute><EditBlog /></ProtectedRoute>} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Suspense fallback={<LoadingFallback />}>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route element={<Layout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/blog/:id" element={<BlogDetail />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/create" element={<ProtectedRoute><CreateBlog /></ProtectedRoute>} />
+              <Route path="/edit/:id" element={<ProtectedRoute><EditBlog /></ProtectedRoute>} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

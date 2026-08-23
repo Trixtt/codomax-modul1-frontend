@@ -1,16 +1,25 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { categories } from '../data/blogs';
 import BlogCard from '../components/BlogCard';
 import Skeleton from '../components/Skeleton';
+import Reveal, { StaggerGroup, StaggerItem } from '../components/Reveal';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { useAuth } from '../context/AuthContext';
+
+const HEADLINE_WORDS = ['Share', 'your', 'journey', 'with', 'the', 'world'];
+
+const easeOut = [0.25, 0.46, 0.45, 0.94];
 
 export default function Home() {
   useDocumentTitle('BlogApp - Share Your Stories');
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     fetch('/api/blogs')
@@ -32,35 +41,71 @@ export default function Home() {
   });
 
   const showFeatured = activeCategory === 'All' && !search;
-  const featured = showFeatured ? filtered[0] : null;
-  const rest = featured ? filtered.filter((b) => b.id !== featured.id) : filtered;
+  const likeTotal = (b) => b.likes?.length || 0;
+  const newestFour = showFeatured ? filtered.slice(0, 4) : [];
+  const featured = newestFour.length > 0
+    ? [...newestFour].sort((a, b) => likeTotal(b) - likeTotal(a))[0]
+    : null;
+  const listForGrid = featured ? filtered.filter((b) => b.id !== featured.id) : filtered;
+  const previewLimit = featured ? 3 : 4;
+  const visibleRest = showAll ? listForGrid : listForGrid.slice(0, previewLimit);
+  const hasMore = listForGrid.length > previewLimit;
   const heroImages = blogs.slice(0, 3).filter(Boolean);
 
   return (
     <div>
-      <section className="px-4 pt-[80px] pb-[64px] md:px-6 md:pt-[100px] lg:px-8 lg:pt-[120px] xl:px-10">
-        <div className="mx-auto max-w-[1440px] md:grid md:grid-cols-[1fr_1fr] md:items-center md:gap-12 lg:gap-16">
+      <section className="hero-gradient relative overflow-hidden px-4 pt-[80px] pb-[64px] md:px-6 md:pt-[100px] lg:px-8 lg:pt-[120px] xl:px-10">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="ambient-blob ambient-blob-a" />
+          <div className="ambient-blob ambient-blob-b" />
+          <div className="ambient-blob ambient-blob-c" />
+        </div>
+        <div className="relative mx-auto max-w-[1440px] md:grid md:grid-cols-[1fr_1fr] md:items-center md:gap-12 lg:gap-16">
           <div>
             <h1 className="mb-6 font-display text-[36px] font-semibold leading-[42px] tracking-[-0.025em] text-[var(--color-black-primary)] sm:text-[44px] sm:leading-[48px] md:text-[60px] md:leading-[64px]">
-              Share your journey with the world
+              {HEADLINE_WORDS.map((word, i) => (
+                <motion.span
+                  key={word + i}
+                  className={`inline-block ${word === 'world' ? 'gradient-text' : ''}`}
+                  initial={{ opacity: 0, y: 28 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 * i + 0.1, duration: 0.55, ease: easeOut }}
+                >
+                  {word}
+                  {i < HEADLINE_WORDS.length - 1 ? '\u00A0' : ''}
+                </motion.span>
+              ))}
             </h1>
-            <p className="mb-10 text-[18px] leading-[30px] text-[var(--color-gray-medium)] md:text-[19px] md:leading-[32px]">
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.55, duration: 0.55, ease: easeOut }}
+              className="mb-10 text-[18px] leading-[30px] text-[var(--color-gray-medium)] md:text-[19px] md:leading-[32px]"
+            >
               Write about what matters to you. Publish instantly. Reach readers who care about the same things.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.68, duration: 0.55, ease: easeOut }}
+              className="flex flex-col gap-3 sm:flex-row"
+            >
               <Link
-                to="/register"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--color-black-primary)] px-6 py-2.5 text-[15px] font-medium leading-[20px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70"
+                to={user ? '/create' : '/register'}
+                className="btn-shine inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-6 py-2.5 text-[15px] font-medium leading-[20px] text-white shadow-[0_4px_14px_rgba(29,29,31,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-[0_8px_22px_rgba(29,29,31,0.24)] active:translate-y-0 active:opacity-80"
               >
                 Start Writing
+                <svg className="read-arrow h-[15px] w-[15px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
               </Link>
               <a
                 href="#stories"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[var(--color-border)] bg-white px-6 py-2.5 text-[15px] font-medium leading-[20px] text-[var(--color-black-primary)] transition-all duration-200 hover:border-[var(--color-border-hover)]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border)] bg-white px-6 py-2.5 text-[15px] font-medium leading-[20px] text-[var(--color-black-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-[0_6px_16px_rgba(29,29,31,0.08)] active:translate-y-0"
               >
                 Browse Stories
               </a>
-            </div>
+            </motion.div>
           </div>
 
           <div className="mt-10 flex h-[200px] gap-3 sm:h-[260px] md:mt-0 md:h-[400px] lg:h-[440px]">
@@ -141,7 +186,10 @@ export default function Home() {
             {categories.map((cat) => (
               <button
                 key={cat}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => {
+                  setActiveCategory(cat);
+                  setShowAll(false);
+                }}
                 aria-pressed={activeCategory === cat}
                 className={`relative min-h-[44px] px-1 pb-1 text-[15px] font-medium leading-[20px] transition-colors duration-200 ${
                   activeCategory === cat
@@ -151,7 +199,11 @@ export default function Home() {
               >
                 {cat}
                 {activeCategory === cat && (
-                  <span className="absolute -bottom-[17px] left-0 h-[2px] w-full bg-[var(--color-black-primary)]" />
+                  <motion.span
+                    layoutId="home-category-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute -bottom-[17px] left-0 h-[2px] w-full rounded-full bg-[var(--color-black-primary)]"
+                  />
                 )}
               </button>
             ))}
@@ -165,7 +217,10 @@ export default function Home() {
                 type="text"
                 placeholder="Search articles..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setShowAll(false);
+                }}
                 className="w-full rounded-[8px] border border-[var(--color-input-border)] bg-white py-2.5 pl-10 pr-10 text-[15px] leading-[22px] text-[var(--color-black-primary)] outline-none transition-all duration-200 focus:border-[var(--color-apple-blue)] focus:shadow-[0_0_0_3px_var(--color-focus-ring)]"
               />
               <svg className="pointer-events-none absolute left-3.5 top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-[var(--color-placeholder)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -173,7 +228,10 @@ export default function Home() {
               </svg>
               {search && (
                 <button
-                  onClick={() => setSearch('')}
+                  onClick={() => {
+                    setSearch('');
+                    setShowAll(false);
+                  }}
                   className="absolute right-2 top-1/2 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-[var(--color-gray-medium)] transition-opacity duration-200 hover:opacity-60"
                   aria-label="Clear search"
                 >
@@ -186,59 +244,106 @@ export default function Home() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white">
-                  <Skeleton className="aspect-video rounded-none" />
-                  <div className="p-6 space-y-3">
+            <>
+              <div className="mb-6 overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white">
+                <div className="md:grid md:grid-cols-[1fr_1fr]">
+                  <Skeleton className="aspect-video rounded-none md:aspect-auto md:min-h-[320px]" />
+                  <div className="flex flex-col justify-center space-y-3 p-6 md:p-8">
                     <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-8 w-3/4" />
+                    <Skeleton className="h-4 w-full max-w-[420px]" />
                     <Skeleton className="h-4 w-1/3" />
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white">
+                    <Skeleton className="aspect-video rounded-none" />
+                    <div className="p-6 space-y-3">
+                      <Skeleton className="h-4 w-16" />
+                      <Skeleton className="h-6 w-3/4" />
+                      <Skeleton className="h-4 w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : featured && (
-            <Link to={`/blog/${featured.id}`} className="group mb-6 block overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white transition-all duration-200 hover:border-[var(--color-apple-blue)] md:grid md:grid-cols-[1fr_1fr]">
-              <div className="aspect-video overflow-hidden md:aspect-auto md:h-full md:min-h-[320px] bg-[var(--color-surface)]">
-                {featured.image ? (
-                  <img src={featured.image} alt={featured.title} className="card-hover-image h-full w-full object-cover" loading="eager" fetchPriority="high" decoding="async" width={720} height={480} />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <span className="text-[36px] tracking-[-0.01em] text-[var(--color-border-hover)]">
-                      <span className="font-semibold">Blog</span>
-                      <span className="font-light">App</span>
+            <motion.div
+              key={featured.id}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: easeOut }}
+              className="mb-6"
+            >
+              <Link to={`/blog/${featured.id}`} className="group block overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white transition-all duration-200 hover:border-[var(--color-apple-blue)] md:grid md:grid-cols-[1fr_1fr]">
+                <div className="aspect-video overflow-hidden md:aspect-auto md:h-full md:min-h-[320px] bg-[var(--color-surface)]">
+                  {featured.image ? (
+                    <img src={featured.image} alt={featured.title} className="card-hover-image h-full w-full object-cover" loading="eager" fetchPriority="high" decoding="async" width={720} height={480} />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="text-[36px] tracking-[-0.01em] text-[var(--color-border-hover)]">
+                        <span className="font-semibold">Blog</span>
+                        <span className="font-light">App</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col justify-center p-6 md:p-8">
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">{featured.category}</span>
+                    <span className="text-[12px] leading-[16px] text-[var(--color-gray-medium)]">{featured.readTime}</span>
+                  </div>
+                  <h2 className="mb-2 font-display text-[26px] font-semibold leading-[30px] text-[var(--color-black-primary)] transition-colors duration-200 group-hover:text-[var(--color-apple-blue)] sm:text-[30px] sm:leading-[34px]">
+                    {featured.title}
+                  </h2>
+                  <p className="mb-4 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
+                    {featured.excerpt}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] leading-[16px] text-[var(--color-gray-medium)]">
+                    <span>{featured.author}</span>
+                    <span>&middot;</span>
+                    <span>{featured.date}</span>
+                    <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-apple-blue)] px-3.5 py-1 text-[13px] font-medium leading-[16px] text-[var(--color-apple-blue)] transition-colors duration-200 group-hover:bg-[var(--color-apple-blue)] group-hover:text-white">
+                      Read More
+                      <svg className="h-[13px] w-[13px] transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                      </svg>
                     </span>
                   </div>
-                )}
-              </div>
-              <div className="flex flex-col justify-center p-6 md:p-8">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="rounded-[8px] bg-[var(--color-surface)] px-2 py-0.5 text-[12px] leading-[16px] text-[var(--color-gray-dark)]">{featured.category}</span>
-                  <span className="text-[12px] leading-[16px] text-[var(--color-gray-medium)]">{featured.readTime}</span>
                 </div>
-                <h2 className="mb-2 font-display text-[26px] font-semibold leading-[30px] text-[var(--color-black-primary)] transition-colors duration-200 group-hover:text-[var(--color-apple-blue)] sm:text-[30px] sm:leading-[34px]">
-                  {featured.title}
-                </h2>
-                <p className="mb-4 text-[15px] leading-[24px] text-[var(--color-gray-medium)]">
-                  {featured.excerpt}
-                </p>
-                <div className="flex items-center gap-2 text-[13px] leading-[16px] text-[var(--color-gray-medium)]">
-                  <span>{featured.author}</span>
-                  <span>&middot;</span>
-                  <span>{featured.date}</span>
-                </div>
-              </div>
-            </Link>
+              </Link>
+            </motion.div>
           )}
 
-          {rest.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((blog) => (
-                <BlogCard key={blog.id} blog={blog} />
+          {!loading && visibleRest.length > 0 && (
+            <StaggerGroup key={`${activeCategory}-${search}-${showAll}`} className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleRest.map((blog) => (
+                <StaggerItem key={blog.id} className="h-full">
+                  <BlogCard blog={blog} />
+                </StaggerItem>
               ))}
+            </StaggerGroup>
+          )}
+
+          {!loading && hasMore && (
+            <div className="mt-10 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAll(!showAll)}
+                aria-expanded={showAll}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[var(--color-border)] bg-white px-6 py-2.5 text-[15px] font-medium leading-[20px] text-[var(--color-black-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-[0_6px_16px_rgba(29,29,31,0.08)] active:translate-y-0"
+              >
+                {showAll ? 'Show Less' : 'See All Stories'}
+                <svg className={`h-[14px] w-[14px] transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
             </div>
-          ) : (
+          )}
+
+          {!loading && filtered.length === 0 && (
             <div className="py-16 text-center">
               <p className="text-[17px] leading-[41px] text-[var(--color-gray-medium)]">
                 No articles match your search. Try a different term or browse all categories.
@@ -251,7 +356,7 @@ export default function Home() {
       <section className="bg-white px-4 py-[64px] md:px-6 lg:px-8 xl:px-10 content-visibility-auto">
         <div className="mx-auto max-w-[1440px]">
           <div className="grid items-center gap-12 md:grid-cols-2 md:gap-16">
-            <div>
+            <Reveal direction="right">
               <p className="mb-3 text-[13px] font-medium uppercase tracking-[0.06em] text-[var(--color-apple-blue)]">For writers</p>
               <h2 className="mb-4 font-display text-[32px] font-semibold leading-[38px] tracking-[-0.01em] text-[var(--color-black-primary)] md:text-[36px] md:leading-[42px]">
                 Your space to write freely
@@ -280,39 +385,48 @@ export default function Home() {
                   <span>Organize by categories that readers actually browse</span>
                 </div>
               </div>
-            </div>
-            <div className="overflow-hidden rounded-[8px]">
-              <img
-                src="https://picsum.photos/seed/writer-workspace/720/520"
-                alt="Writer at work"
-                className="h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
-                width={720}
-                height={520}
-              />
-            </div>
+            </Reveal>
+            <Reveal direction="left">
+              <div className="overflow-hidden rounded-[12px] shadow-[0_20px_50px_rgba(29,29,31,0.12)] transition-transform duration-500 hover:-translate-y-1">
+                <img
+                  src="https://picsum.photos/seed/writer-workspace/720/520"
+                  alt="Writer at work"
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  width={720}
+                  height={520}
+                />
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       <section className="bg-[var(--color-surface)] px-4 py-[52px] md:px-6 lg:px-8 xl:px-10 content-visibility-auto">
-        <div className="mx-auto max-w-[1440px] md:flex md:items-center md:justify-between">
-          <div>
-            <h2 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.01em] text-[var(--color-black-primary)] md:text-[32px] md:leading-[38px]">
-              Ready to share your story?
-            </h2>
-            <p className="mt-2 text-[17px] leading-[28px] text-[var(--color-gray-medium)]">
-              Join and start writing your first post in under a minute. No setup required.
-            </p>
+        <Reveal>
+          <div className="mx-auto max-w-[1440px] md:flex md:items-center md:justify-between">
+            <div>
+              <h2 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.01em] text-[var(--color-black-primary)] md:text-[32px] md:leading-[38px]">
+                Ready to share <span className="gradient-text">your story?</span>
+              </h2>
+              <p className="mt-2 text-[17px] leading-[28px] text-[var(--color-gray-medium)]">
+                {user
+                  ? 'Your next story is one click away — start drafting it now.'
+                  : 'Join and start writing your first post in under a minute. No setup required.'}
+              </p>
+            </div>
+            <Link
+              to={user ? '/create' : '/register'}
+              className="btn-shine mt-6 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[var(--color-black-primary)] px-6 py-2.5 text-[15px] font-medium leading-[20px] text-white shadow-[0_4px_14px_rgba(29,29,31,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-[0_8px_22px_rgba(29,29,31,0.24)] active:translate-y-0 active:opacity-80 md:mt-0"
+            >
+              {user ? 'Write a New Story' : 'Create your account'}
+              <svg className="read-arrow h-[15px] w-[15px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </Link>
           </div>
-          <Link
-            to="/register"
-            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[var(--color-black-primary)] px-6 py-2.5 text-[15px] font-medium leading-[20px] text-white transition-opacity duration-200 hover:opacity-80 active:opacity-70 md:mt-0"
-          >
-            Create your account
-          </Link>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

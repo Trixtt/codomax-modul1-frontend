@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useAuth } from '../context/AuthContext';
 import { showToast } from '../lib/toast';
 import Skeleton from '../components/Skeleton';
+import { sanitizeRichText } from '../utils/richText';
 
 export default function BlogDetail() {
   const { id } = useParams();
@@ -15,6 +17,16 @@ export default function BlogDetail() {
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
   const [commentLoading, setCommentLoading] = useState(false);
+  const articleRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: articleRef,
+    offset: ['start 120px', 'end end'],
+  });
+  const progressX = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
 
   useDocumentTitle(blog ? `${blog.title} - BlogApp` : 'Post not found - BlogApp');
 
@@ -148,8 +160,13 @@ export default function BlogDetail() {
     : [{ type: 'text', content: blog.content || '' }];
 
   return (
-    <article>
-      <div className="aspect-[2/1] w-full max-h-[420px] overflow-hidden bg-[var(--color-surface)]">
+    <article ref={articleRef}>
+      <motion.div
+        initial={{ scale: 1.04, opacity: 0.8 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.9, ease: [0.25, 0.46, 0.45, 0.94] }}
+        className="aspect-[2/1] w-full max-h-[420px] overflow-hidden bg-[var(--color-surface)]"
+      >
         {blog.image ? (
           <img
             src={blog.image}
@@ -167,9 +184,16 @@ export default function BlogDetail() {
             </span>
           </div>
         )}
-      </div>
+      </motion.div>
 
       <div className="mx-auto max-w-[720px] px-4 py-[40px] md:px-6 lg:px-8 xl:px-10">
+        <div className="sticky top-[54px] z-30 -mx-4 mb-6 h-[3px] md:-mx-6 lg:-mx-8 xl:-mx-10" aria-hidden="true">
+          <motion.div
+            style={{ scaleX: progressX }}
+            className="h-full origin-left rounded-r-full bg-gradient-to-r from-[var(--color-apple-blue)] to-[#6E40C9]"
+          />
+        </div>
+
         <Link to="/" className="mb-8 inline-block text-[14px] leading-[18px] text-[var(--color-apple-blue)] transition-colors duration-200 hover:text-[var(--color-apple-blue-hover)]">
           Back to all articles
         </Link>
@@ -192,6 +216,9 @@ export default function BlogDetail() {
         </h1>
 
         <div className="mb-10 flex items-center gap-3 rounded-[8px] bg-[var(--color-surface)] px-4 py-3 text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
+          <div className="flex h-[32px] w-[32px] items-center justify-center rounded-full bg-[var(--color-black-primary)] text-[11px] font-semibold text-white">
+            {(blog.author || 'A').split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+          </div>
           <span className="font-medium text-[var(--color-black-primary)]">{blog.author || 'Anonymous'}</span>
           <span>&middot;</span>
           <span>{blog.date || ''}</span>
@@ -201,11 +228,11 @@ export default function BlogDetail() {
           {contentBlocks.map((block, i) => {
             if (block.type === 'image' && block.url) {
               return (
-                <figure key={i} className="my-8">
+                <figure key={i} className="my-8 overflow-hidden rounded-[12px] transition-transform duration-500 hover:scale-[1.01]">
                   <img
                     src={block.url}
                     alt={block.caption || ''}
-                    className="w-full rounded-[8px] object-cover"
+                    className="w-full object-cover"
                     decoding="async"
                     width={720}
                     height={400}
@@ -219,26 +246,41 @@ export default function BlogDetail() {
                 </figure>
               );
             }
-            return <p key={i}>{block.content}</p>;
+            return (
+              <div
+                key={i}
+                className="rich-text-content"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichText(block.content) }}
+              />
+            );
           })}
         </div>
 
         <div className="mt-14 border-t border-[var(--color-border)] pt-6">
           <div className="flex items-center gap-4">
-            <button
+            <motion.button
               onClick={handleLike}
               disabled={!user}
+              whileTap={user ? { scale: 0.88 } : undefined}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] border px-4 py-2 text-[14px] font-medium leading-[18px] transition-all duration-200 ${
                 liked
                   ? 'border-red-200 bg-red-50 text-red-500'
                   : 'border-[var(--color-border)] bg-white text-[var(--color-gray-dark)] hover:bg-[var(--color-surface)]'
               } ${!user ? 'cursor-not-allowed opacity-50' : ''}`}
             >
-              <svg className="h-[18px] w-[18px]" fill={liked ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-              </svg>
+              <motion.span
+                key={liked ? 'liked' : 'unliked'}
+                initial={{ scale: liked ? 0.4 : 1 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 600, damping: 15 }}
+                className="inline-flex"
+              >
+                <svg className="h-[18px] w-[18px]" fill={liked ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                </svg>
+              </motion.span>
               {likeCount > 0 ? `${likeCount} ` : ''}{likeCount === 1 ? 'Like' : 'Like'}
-            </button>
+            </motion.button>
             <span className="text-[14px] leading-[18px] text-[var(--color-gray-medium)]">
               {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
             </span>
@@ -282,8 +324,14 @@ export default function BlogDetail() {
             {comments.length === 0 ? (
               <p className="text-[15px] leading-[24px] text-[var(--color-gray-medium)]">No comments yet. Be the first to share your thoughts.</p>
             ) : (
-              comments.map((comment) => (
-                <div key={comment.id} className="rounded-[8px] border border-[var(--color-border)] bg-white p-4 card-shadow">
+              comments.map((comment, i) => (
+                <motion.div
+                  key={comment.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: Math.min(i * 0.05, 0.3), ease: [0.25, 0.46, 0.45, 0.94] }}
+                  className="rounded-[8px] border border-[var(--color-border)] bg-white p-4 card-shadow"
+                >
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-[var(--color-surface)] text-[11px] font-semibold text-[var(--color-gray-dark)]">
@@ -301,7 +349,7 @@ export default function BlogDetail() {
                     )}
                   </div>
                   <p className="text-[15px] leading-[24px] text-[var(--color-gray-dark)]">{comment.content}</p>
-                </div>
+                </motion.div>
               ))
             )}
           </div>
